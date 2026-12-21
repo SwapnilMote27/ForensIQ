@@ -9,4 +9,9 @@ models/*.joblib
 __pycache__/
 *.pyc
 .pytest_cache/
-venv/
+venv/balanced_dataset/
+plots/
+results/
+notebooks/
+.gradio/
+forensiq.db

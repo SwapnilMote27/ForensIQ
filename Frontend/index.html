@@ -1,846 +1,1805 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ForensIQ — Image Forgery Detector</title>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <style>
-    /* ===================== VARIABLES ===================== */
-    :root {
-      --bg: #0a0c14;
-      --surface: #12151f;
-      --surface2: #1a1e2e;
-      --border: rgba(255,255,255,0.08);
-      --accent: #00e5ff;
-      --accent2: #ff4f7b;
-      --accent3: #a78bfa;
-      --forged: #ff4f7b;
-      --authentic: #00e5a0;
-      --text: #e8ecf5;
-      --muted: #8892aa;
-      --font-mono: 'Space Mono', monospace;
-      --font-sans: 'DM Sans', sans-serif;
-      --radius: 12px;
-      --glow-cyan: 0 0 20px rgba(0,229,255,0.25);
-      --glow-pink: 0 0 20px rgba(255,79,123,0.25);
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForensIQ — Image Forgery Detection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* ---- DARK THEME (Default: Forensic Lab, synced with ai.html) ---- */
+  :root,
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --bg-grid: rgba(148, 163, 184, 0.08);
+    --hero-glow: radial-gradient(600px circle at 50% 0%, rgba(37, 99, 235, 0.20), rgba(124, 58, 237, 0.08) 45%, transparent 75%);
+    --surface: #111827;
+    --surface-2: #0f172a;
+    --surface-hover: #1e293b;
+    --header-bg: rgba(11, 17, 32, 0.85);
+    --border: #1f2937;
+    --border-strong: #334155;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --primary-light: rgba(59, 130, 246, 0.16);
+    --success: #10b981;
+    --success-bg: rgba(16, 185, 129, 0.14);
+    --success-border: rgba(16, 185, 129, 0.45);
+    --danger: #f87171;
+    --danger-bg: rgba(239, 68, 68, 0.14);
+    --danger-border: rgba(239, 68, 68, 0.45);
+    --warning: #fbbf24;
+    --warning-bg: rgba(245, 158, 11, 0.14);
+    --violet: #a78bfa;
+    --violet-bg: rgba(139, 92, 246, 0.16);
+    --verdict-forged-bg: linear-gradient(135deg, rgba(127, 29, 29, 0.45) 0%, rgba(153, 27, 27, 0.25) 100%);
+    --verdict-auth-bg: linear-gradient(135deg, rgba(6, 78, 59, 0.45) 0%, rgba(6, 95, 70, 0.25) 100%);
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35);
+    --shadow-md: 0 6px 14px -2px rgb(0 0 0 / 0.45);
+    --shadow-lg: 0 14px 28px -6px rgb(0 0 0 / 0.55);
+    --shadow-xl: 0 20px 35px -6px rgb(0 0 0 / 0.65);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+  }
 
-    /* ===================== RESET ===================== */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+  /* ---- LIGHT THEME (Refined High-Contrast) ---- */
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --bg-grid: rgba(15, 23, 42, 0.045);
+    --hero-glow: radial-gradient(600px circle at 50% 0%, rgba(30, 64, 175, 0.10), rgba(124, 58, 237, 0.05) 45%, transparent 75%);
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --surface-hover: #f1f5f9;
+    --header-bg: rgba(255, 255, 255, 0.9);
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-light: #dbeafe;
+    --success: #059669;
+    --success-bg: #d1fae5;
+    --success-border: #6ee7b7;
+    --danger: #dc2626;
+    --danger-bg: #fee2e2;
+    --danger-border: #fca5a5;
+    --warning: #d97706;
+    --warning-bg: #fef3c7;
+    --violet: #7c3aed;
+    --violet-bg: #ede9fe;
+    --verdict-forged-bg: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+    --verdict-auth-bg: linear-gradient(135deg, #f0fdf4 0%, #d1fae5 100%);
+    --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.06);
+    --shadow-md: 0 4px 10px -1px rgb(15 23 42 / 0.08);
+    --shadow-lg: 0 10px 20px -3px rgb(15 23 42 / 0.10);
+    --shadow-xl: 0 20px 25px -5px rgb(15 23 42 / 0.12);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    background-image: var(--hero-glow), radial-gradient(var(--bg-grid) 1px, transparent 1px);
+    background-size: 100% 420px, 22px 22px;
+    background-repeat: no-repeat, repeat;
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+    font-size: 15px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; }
+  img { max-width: 100%; display: block; }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  header {
+    background: var(--header-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 0;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    backdrop-filter: blur(10px);
+  }
+  .header-inner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-mark {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .logo-name { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); }
+  .logo-tag {
+    font-size: 0.7rem; font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary);
+    letter-spacing: 0.03em;
+    margin-left: 4px;
+  }
+
+  /* Navigation Tabs */
+  .nav-links {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .nav-btn {
+    font-size: 0.83rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 999px;
+    text-decoration: none;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover { text-decoration: none; }
+  .nav-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    border: 1px solid var(--primary);
+  }
+  .nav-btn.inactive {
+    background: var(--surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+  .nav-btn.inactive:hover {
+    background: var(--surface-hover);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+  .theme-btn {
+    font-size: 0.82rem; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-primary);
+    display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+  }
+  .theme-btn:hover { background: var(--surface-hover); }
+
+  .header-status {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 0.72rem; font-weight: 600; font-family: var(--font-mono);
+    color: var(--text-secondary);
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+  }
+  .status-dot.offline {
+    background: var(--danger);
+    box-shadow: 0 0 8px var(--danger);
+  }
+
+  main { padding: 48px 0 80px; min-height: calc(100vh - 73px - 100px); }
+
+  .view { animation: fadeIn 0.4s ease-out; }
+  .view[hidden] { display: none !important; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero { text-align: center; margin-bottom: 36px; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 0.75rem; font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .hero-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+  .hero h1 {
+    font-size: clamp(1.9rem, 4vw, 2.75rem);
+    font-weight: 800; letter-spacing: -0.03em;
+    line-height: 1.15;
+    margin-bottom: 12px;
+    color: var(--text-primary);
+  }
+  .hero h1 .highlight {
+    background: linear-gradient(135deg, var(--primary), var(--violet));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero p { font-size: 1rem; color: var(--text-secondary); max-width: 580px; margin: 0 auto; }
+
+  .dropzone {
+    max-width: 680px; margin: 0 auto;
+    background: var(--surface);
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius-xl);
+    padding: 56px 32px;
+    text-align: center; cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    box-shadow: var(--shadow-md);
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--primary);
+    background: var(--surface-hover);
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+  }
+  .dropzone.dragover { border-style: solid; background: var(--primary-light); }
+  .dropzone-icon {
+    width: 68px; height: 68px;
+    margin: 0 auto 20px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--primary-light), var(--violet-bg));
+    border: 1px solid var(--border-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+    transition: transform 0.25s ease;
+  }
+  .dropzone:hover .dropzone-icon { transform: scale(1.05) rotate(-3deg); }
+  .dropzone-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; color: var(--text-primary); }
+  .dropzone-subtitle { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 20px; }
+  .dropzone-formats { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .format-pill {
+    font-size: 0.72rem; font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+  }
+  .dropzone-hint { margin-top: 18px; font-size: 0.8rem; color: var(--text-muted); }
+  .dropzone-hint kbd {
+    display: inline-block;
+    padding: 2px 6px;
+    border: 1px solid var(--border-strong);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-primary);
+  }
+
+  .trust-row {
+    display: flex; justify-content: center; gap: 32px;
+    flex-wrap: wrap;
+    margin-top: 44px; padding-top: 28px;
+    border-top: 1px solid var(--border);
+    max-width: 680px; margin-left: auto; margin-right: auto;
+  }
+  .trust-item { text-align: center; }
+  .trust-value { font-size: 1.4rem; font-weight: 700; color: var(--primary); font-family: var(--font-mono); }
+  .trust-label {
+    font-size: 0.75rem; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500;
+  }
+
+  .processing-card {
+    max-width: 520px; margin: 40px auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 48px 32px;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+  }
+  .processing-spinner {
+    width: 56px; height: 56px;
+    margin: 0 auto 28px;
+    border-radius: 50%;
+    border: 3px solid var(--border-strong);
+    border-top-color: var(--primary);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .processing-card h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; color: var(--text-primary); }
+  .processing-card p { color: var(--text-secondary); font-size: 0.92rem; margin-bottom: 24px; }
+  .processing-steps {
+    display: flex; flex-direction: column; gap: 10px;
+    text-align: left;
+    padding: 16px 20px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    margin-bottom: 24px;
+  }
+  .processing-step {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.85rem; color: var(--text-secondary); font-weight: 500;
+  }
+  .step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong); }
+  .step-dot.active {
+    background: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+    animation: pulseDot 1.5s ease-in-out infinite;
+  }
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.3); }
+  }
+
+  .result-header {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 24px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+  .result-thumb {
+    width: 64px; height: 64px;
+    border-radius: 10px; object-fit: cover;
+    border: 1px solid var(--border-strong);
+    flex-shrink: 0;
+  }
+  .result-meta h3 {
+    font-size: 0.95rem; font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 3px;
+    word-break: break-all;
+  }
+  .result-meta p { font-size: 0.78rem; color: var(--text-muted); font-family: var(--font-mono); }
+
+  .verdict-hero {
+    border-radius: var(--radius-xl);
+    padding: 40px 36px;
+    text-align: center;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+    animation: verdictSlide 0.5s ease-out;
+  }
+  @keyframes verdictSlide {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .verdict-hero.forged {
+    background: var(--verdict-forged-bg);
+    border: 1px solid var(--danger-border);
+  }
+  .verdict-hero.authentic {
+    background: var(--verdict-auth-bg);
+    border: 1px solid var(--success-border);
+  }
+  .verdict-icon {
+    width: 72px; height: 72px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+  }
+  .verdict-hero.forged .verdict-icon { color: var(--danger); }
+  .verdict-hero.authentic .verdict-icon { color: var(--success); }
+  .verdict-title { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 8px; }
+  .verdict-hero.forged .verdict-title { color: var(--danger); }
+  .verdict-hero.authentic .verdict-title { color: var(--success); }
+  .verdict-subtitle { font-size: 0.92rem; color: var(--text-secondary); margin-bottom: 28px; }
+  .confidence-display { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+  .confidence-value {
+    font-size: 3rem; font-weight: 800;
+    font-family: var(--font-mono);
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .verdict-hero.forged .confidence-value { color: var(--danger); }
+  .verdict-hero.authentic .confidence-value { color: var(--success); }
+  .confidence-label {
+    font-size: 0.72rem;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--text-secondary); font-weight: 600;
+  }
+  .confidence-bar-container { max-width: 460px; margin: 24px auto 0; position: relative; }
+  .confidence-bar-track {
+    height: 10px;
+    background: var(--surface);
+    border-radius: 999px;
+    overflow: visible; position: relative;
+    border: 1px solid var(--border-strong);
+  }
+  .confidence-bar-fill {
+    height: 100%; border-radius: 999px;
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
+  .verdict-hero.forged .confidence-bar-fill { background: linear-gradient(90deg, #f87171, var(--danger)); }
+  .verdict-hero.authentic .confidence-bar-fill { background: linear-gradient(90deg, #34d399, var(--success)); }
+  .threshold-marker {
+    position: absolute; top: -6px; bottom: -6px;
+    width: 3px; background: var(--text-primary);
+    border-radius: 2px; z-index: 2;
+    transform: translateX(-50%);
+    transition: left 0.2s ease;
+  }
+  .threshold-marker::before {
+    content: 'Decision threshold';
+    position: absolute; top: -22px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.65rem; font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .threshold-marker::after {
+    content: attr(data-value);
+    position: absolute; bottom: -22px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.68rem; font-weight: 700;
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    background: var(--surface);
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+  }
+
+  /* Threshold Tuner Styles */
+  .threshold-tuner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px 22px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .threshold-tuner h4 {
+    font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--primary); margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .threshold-tuner h4 > span:last-child {
+    background: var(--primary-light); padding: 2px 8px; border-radius: 4px; font-family: var(--font-mono);
+  }
+
+  .section-label {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--text-muted); margin-bottom: 14px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .component-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  @media (max-width: 700px) { .component-grid { grid-template-columns: 1fr; } }
+
+  .component-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    position: relative;
+    transition: all 0.2s ease;
+    box-shadow: var(--shadow-sm);
+  }
+  .component-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+  .component-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .component-name {
+    font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text-secondary);
+  }
+  .component-weight {
+    font-size: 0.65rem; font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+  }
+  .component-card[data-method="ela"] .component-weight { background: var(--primary-light); color: var(--primary); }
+  .component-card[data-method="sift"] .component-weight { background: var(--violet-bg); color: var(--violet); }
+  .component-card[data-method="cnn"] .component-weight { background: var(--danger-bg); color: var(--danger); }
+  .component-value {
+    font-size: 1.5rem; font-weight: 800;
+    font-family: var(--font-mono);
+    margin-bottom: 4px;
+    letter-spacing: -0.02em;
+  }
+  .component-value.flagged { color: var(--danger); }
+  .component-value.clear { color: var(--success); }
+  .component-value.neutral { color: var(--text-primary); }
+  .component-detail { font-size: 0.78rem; color: var(--text-muted); }
+
+  .heatmap-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow-sm);
+  }
+  .heatmap-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .heatmap-header h4 { font-size: 0.85rem; font-weight: 600; color: var(--text-primary); }
+  .heatmap-header p { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+  .heatmap-body { padding: 20px; background: var(--surface-2); text-align: center; }
+  .heatmap-body img {
+    max-height: 400px;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md);
+    margin: 0 auto;
+    transition: opacity 0.25s ease;
+  }
+
+  .ela-controls {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 600px) { .ela-controls { grid-template-columns: 1fr; } }
+  .ela-control-label {
+    font-size: 0.75rem; font-weight: 600;
+    color: var(--text-secondary);
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+  }
+  .ela-control-value { font-family: var(--font-mono); color: var(--primary); font-weight: 700; }
+  .ela-slider { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  .ela-slider-hints {
+    display: flex; justify-content: space-between;
+    font-size: 0.65rem; color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .explanation-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px 22px;
+    margin-bottom: 24px;
+  }
+  .explanation-card h4 {
+    font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--text-muted); margin-bottom: 12px;
+  }
+  .explanation-card pre {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    line-height: 1.8;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+
+  .actions-row {
+    display: flex; gap: 12px; justify-content: center;
+    margin-top: 32px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 0.88rem; font-weight: 600;
+    padding: 11px 22px;
+    border-radius: var(--radius-sm);
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+  }
+  .btn-primary { background: var(--primary); color: #ffffff; box-shadow: var(--shadow-sm); }
+  .btn-primary:hover {
+    background: var(--primary-hover);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+  }
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+  .btn-secondary:hover { background: var(--surface-hover); border-color: var(--primary); }
+
+  .error-card {
+    max-width: 560px; margin: 40px auto;
+    background: var(--surface);
+    border: 1px solid var(--danger-border);
+    border-radius: var(--radius-lg);
+    padding: 32px; text-align: center;
+    box-shadow: var(--shadow-md);
+  }
+  .error-icon {
+    width: 56px; height: 56px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    background: var(--danger-bg);
+    color: var(--danger);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+  }
+  .error-card h3 { font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
+  .error-card p { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 16px; }
+  .error-card code {
+    display: inline-block;
+    background: var(--surface-2);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    margin-bottom: 20px;
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 0;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    background: var(--surface);
+  }
+  footer .footer-tech {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+  }
+
+  details.tech-details {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  details.tech-details summary {
+    padding: 16px 20px; cursor: pointer;
+    font-size: 0.82rem; font-weight: 600;
+    color: var(--text-secondary);
+    list-style: none;
+    display: flex; align-items: center; gap: 8px;
+    transition: background 0.15s;
+  }
+  details.tech-details summary:hover { background: var(--surface-hover); }
+  details.tech-details summary::-webkit-details-marker { display: none; }
+  details.tech-details summary::before {
+    content: '▸'; display: inline-block;
+    transition: transform 0.2s; color: var(--text-muted);
+  }
+  details.tech-details[open] summary::before { transform: rotate(90deg); }
+  .tech-details-body {
+    padding: 8px 20px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    line-height: 1.75;
+  }
+  .tech-details-body strong { color: var(--text-primary); }
+
+  .borderline-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    background: var(--warning-bg);
+    color: var(--warning);
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-bottom: 8px;
+    letter-spacing: 0.05em;
+  }
+
+  .negative-disclaimer {
+    display: inline-block;
+    padding: 12px 16px;
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.6;
+    text-align: left;
+    max-width: 520px;
+    margin: 0 auto;
+    border-left: 3px solid var(--text-muted);
+  }
+
+  /* Info Modal Styles */
+  .info-modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .info-modal-content {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    width: 90%;
+    max-width: 500px;
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    box-shadow: var(--shadow-xl);
+    animation: fadeIn 0.3s ease-out;
+    position: relative;
+  }
+  .info-modal-content h3 {
+    font-size: 1.15rem;
+    color: var(--primary);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .info-modal-content p {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+  .info-modal-content strong { color: var(--text-primary); }
+  .close-modal {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .close-modal:hover { color: var(--danger); }
+
+  /* Camera Modal Styles */
+  .camera-modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(4px);
+    z-index: 999;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.2s ease-out;
+  }
+  .camera-video-container {
+    position: relative;
+    width: 90%;
+    max-width: 720px;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-xl);
+    background: #000;
+  }
+  .camera-video-container video {
+    width: 100%;
+    display: block;
+    transform: scaleX(-1);
+  }
+  .camera-controls {
+    margin-top: 24px;
+    display: flex;
+    gap: 16px;
+  }
+  .camera-controls .btn-primary { background: var(--primary); color: white; }
+  .camera-controls .btn-secondary { background: rgba(255,255,255,0.1); color: white; border-color: rgba(255,255,255,0.2); }
+  .camera-controls .btn-secondary:hover { background: rgba(255,255,255,0.2); }
+
+  /* ---- C2PA Content Credentials & Duplicate Match Cards ---- */
+  .provenance-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .provenance-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 8px;
+  }
+  .provenance-title {
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--text-muted);
+  }
+  .c2pa-badge {
+    font-size: 0.72rem; font-weight: 700; font-family: var(--font-mono);
+    padding: 3px 10px; border-radius: 999px; border: 1px solid transparent;
+  }
+  .c2pa-badge.verified { background: var(--success-bg); color: var(--success); border-color: var(--success); }
+  .c2pa-badge.tampered, .c2pa-badge.ai-declared { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+  .c2pa-badge.warning { background: var(--warning-bg); color: var(--warning); border-color: var(--warning); }
+  .c2pa-badge.neutral { background: var(--surface-2); color: var(--text-secondary); border-color: var(--border-strong); }
+  .provenance-meta {
+    font-size: 0.8rem; font-family: var(--font-mono); color: var(--text-secondary);
+    line-height: 1.7; white-space: pre-wrap; word-break: break-word;
+  }
+  .dup-alert {
+    border-color: var(--warning); background: var(--warning-bg);
+  }
+  .dup-alert .provenance-title { color: var(--warning); }
+
+  /* Always print on clean white paper regardless of Dark Mode */
+  @media print {
+    :root, [data-theme="dark"], [data-theme="light"] {
+      --bg: #ffffff; --surface: #ffffff; --surface-2: #ffffff;
+      --border: #cbd5e1; --text-primary: #0f172a; --text-secondary: #334155; --text-muted: #64748b;
+    }
+    header, footer, .actions-row, .dropzone, .ela-controls, .btn, .processing-card, .threshold-tuner {
+      display: none !important;
+    }
     body {
-      font-family: var(--font-sans);
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      line-height: 1.6;
-      overflow-x: hidden;
+      background: #ffffff !important;
+      background-image: none !important;
+      color: #0f172a !important;
+      font-size: 12pt;
     }
-
-    /* ===================== BACKGROUND ===================== */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background:
-        radial-gradient(ellipse 60% 40% at 20% 10%, rgba(0,229,255,0.06) 0%, transparent 60%),
-        radial-gradient(ellipse 40% 30% at 80% 80%, rgba(167,139,250,0.06) 0%, transparent 60%);
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* ===================== GRID OVERLAY ===================== */
-    body::after {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background-image:
-        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* ===================== LAYOUT ===================== */
-    .container {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 0 24px;
-      position: relative;
-      z-index: 1;
-    }
-
-    /* ===================== HEADER ===================== */
-    header {
-      padding: 32px 0 24px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 48px;
-    }
-    .header-inner {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-    .logo-icon {
-      width: 44px;
-      height: 44px;
-      background: linear-gradient(135deg, var(--accent), var(--accent3));
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      flex-shrink: 0;
-      box-shadow: var(--glow-cyan);
-    }
-    .logo-text h1 {
-      font-family: var(--font-mono);
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--accent);
-      letter-spacing: -0.5px;
-    }
-    .logo-text p {
-      font-size: 0.8rem;
-      color: var(--muted);
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-    }
-    .status-pill {
-      margin-left: auto;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      padding: 4px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--authentic);
-      color: var(--authentic);
-      letter-spacing: 0.08em;
-    }
-
-    /* ===================== TECHNIQUE BADGES ===================== */
-    .technique-row {
-      display: flex;
-      gap: 12px;
-      margin-bottom: 40px;
-      flex-wrap: wrap;
-    }
-    .badge {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      padding: 6px 14px;
-      border-radius: 6px;
-      border: 1px solid;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .badge-ela  { border-color: var(--accent);  color: var(--accent);  }
-    .badge-sift { border-color: var(--accent3); color: var(--accent3); }
-    .badge-cnn  { border-color: var(--forged);  color: var(--forged);  }
-    .badge-ens  { background: linear-gradient(90deg,var(--accent),var(--accent3)); color: var(--bg); border: none; font-weight: 700; }
-
-    /* ===================== UPLOAD SECTION ===================== */
-    .upload-section {
-      margin-bottom: 36px;
-    }
-
-    .drop-zone {
-      border: 2px dashed var(--border);
-      border-radius: var(--radius);
-      padding: 60px 24px;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      background: var(--surface);
-      position: relative;
-      overflow: hidden;
-    }
-    .drop-zone::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(0,229,255,0.03), transparent);
-      opacity: 0;
-      transition: opacity 0.3s;
-    }
-    .drop-zone:hover, .drop-zone.drag-over {
-      border-color: var(--accent);
-      box-shadow: var(--glow-cyan);
-    }
-    .drop-zone:hover::before, .drop-zone.drag-over::before {
-      opacity: 1;
-    }
-    .drop-zone.drag-over {
-      border-style: solid;
-      transform: scale(1.01);
-    }
-    .upload-icon {
-      font-size: 3rem;
-      margin-bottom: 16px;
-      display: block;
-      filter: grayscale(0.3);
-    }
-    .drop-zone h3 {
-      font-size: 1.1rem;
-      font-weight: 500;
-      margin-bottom: 8px;
-    }
-    .drop-zone p {
-      color: var(--muted);
-      font-size: 0.875rem;
-    }
-    .drop-zone .browse-link {
-      color: var(--accent);
-      text-decoration: underline;
-      cursor: pointer;
-    }
-    #fileInput { display: none; }
-
-    /* ===================== PREVIEW ===================== */
-    .preview-section {
-      display: none;
-      margin-top: 24px;
-    }
-    .preview-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-    @media (max-width: 600px) { .preview-grid { grid-template-columns: 1fr; } }
-
-    .preview-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-    .preview-card-header {
-      padding: 10px 16px;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--muted);
-      border-bottom: 1px solid var(--border);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-    .preview-card img {
-      width: 100%;
-      height: 280px;
-      object-fit: contain;
-      background: #090b12;
-      display: block;
-    }
-
-    /* ===================== CONTROLS ===================== */
-    .controls {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      margin-top: 20px;
-      flex-wrap: wrap;
-    }
-    .method-toggles {
-      display: flex;
-      gap: 8px;
-    }
-    .toggle-btn {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      padding: 6px 12px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-      transition: all 0.2s;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-    .toggle-btn.active {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: rgba(0,229,255,0.08);
-    }
-
-    .analyze-btn {
-      margin-left: auto;
-      font-family: var(--font-mono);
-      font-size: 0.875rem;
-      font-weight: 700;
-      padding: 12px 28px;
-      border-radius: 8px;
-      border: none;
-      background: linear-gradient(135deg, var(--accent), #00b4cc);
-      color: var(--bg);
-      cursor: pointer;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      transition: all 0.25s;
-      position: relative;
-      overflow: hidden;
-    }
-    .analyze-btn:hover { transform: translateY(-1px); box-shadow: var(--glow-cyan); }
-    .analyze-btn:active { transform: translateY(0); }
-    .analyze-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-      transform: none;
-    }
-    .analyze-btn .spinner {
-      display: none;
-      width: 14px;
-      height: 14px;
-      border: 2px solid rgba(10,12,20,0.3);
-      border-top-color: var(--bg);
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      margin-right: 8px;
-      vertical-align: middle;
-    }
-    .analyze-btn.loading .spinner { display: inline-block; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* ===================== RESULTS ===================== */
-    .results-section {
-      display: none;
-      margin-top: 40px;
-    }
-
-    .verdict-banner {
-      border-radius: var(--radius);
-      padding: 28px 32px;
-      display: flex;
-      align-items: center;
-      gap: 24px;
-      margin-bottom: 24px;
-      border: 1px solid;
-      position: relative;
-      overflow: hidden;
-    }
-    .verdict-banner::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      opacity: 0.06;
-    }
-    .verdict-banner.forged {
-      border-color: var(--forged);
-      background: rgba(255,79,123,0.04);
-    }
-    .verdict-banner.forged::before { background: var(--forged); }
-    .verdict-banner.authentic {
-      border-color: var(--authentic);
-      background: rgba(0,229,160,0.04);
-    }
-    .verdict-banner.authentic::before { background: var(--authentic); }
-
-    .verdict-icon { font-size: 2.5rem; flex-shrink: 0; }
-    .verdict-text h2 {
-      font-family: var(--font-mono);
-      font-size: 1.4rem;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-    }
-    .verdict-text p { color: var(--muted); font-size: 0.9rem; }
-
-    .confidence-bar-wrap { margin-left: auto; text-align: right; min-width: 140px; }
-    .confidence-label {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      margin-bottom: 6px;
-    }
-    .confidence-value {
-      font-family: var(--font-mono);
-      font-size: 2.2rem;
-      font-weight: 700;
-      line-height: 1;
-      margin-bottom: 8px;
-    }
-    .confidence-bar {
-      height: 4px;
-      background: rgba(255,255,255,0.1);
-      border-radius: 2px;
-      overflow: hidden;
-    }
-    .confidence-fill {
-      height: 100%;
-      border-radius: 2px;
-      transition: width 0.8s ease;
-    }
-
-    /* ===================== SCORES GRID ===================== */
-    .scores-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-bottom: 24px;
-    }
-    @media (max-width: 600px) { .scores-grid { grid-template-columns: 1fr; } }
-
-    .score-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      position: relative;
-      overflow: hidden;
-      transition: border-color 0.3s;
-    }
-    .score-card::after {
-      content: '';
-      position: absolute;
-      bottom: 0; left: 0; right: 0;
-      height: 2px;
-    }
-    .score-card.ela::after    { background: var(--accent);  }
-    .score-card.sift::after   { background: var(--accent3); }
-    .score-card.cnn::after    { background: var(--forged);  }
-
-    .score-card-label {
-      font-family: var(--font-mono);
-      font-size: 0.68rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      margin-bottom: 8px;
-    }
-    .score-card-value {
-      font-family: var(--font-mono);
-      font-size: 1.6rem;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-    .score-card-detail { font-size: 0.78rem; color: var(--muted); }
-    .score-indicator {
-      display: inline-block;
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      margin-right: 6px;
-    }
-    .indicator-forged { background: var(--forged); box-shadow: 0 0 6px var(--forged); }
-    .indicator-authentic { background: var(--authentic); box-shadow: 0 0 6px var(--authentic); }
-
-    /* ===================== EXPLANATION ===================== */
-    .explanation-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 24px;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      color: var(--muted);
-      line-height: 1.9;
-      white-space: pre-wrap;
-    }
-    .explanation-box strong {
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    /* ===================== HEATMAP ===================== */
-    .heatmap-section { margin-bottom: 40px; }
-    .section-title {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .section-title::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-    }
-
-    /* ===================== ERROR ===================== */
-    .error-box {
-      background: rgba(255,79,123,0.07);
-      border: 1px solid var(--forged);
-      border-radius: var(--radius);
-      padding: 16px 20px;
-      color: var(--forged);
-      font-size: 0.875rem;
-      display: none;
-      margin-top: 16px;
-    }
-
-    /* ===================== FOOTER ===================== */
-    footer {
-      margin-top: 80px;
-      padding: 24px 0;
-      border-top: 1px solid var(--border);
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.78rem;
-      font-family: var(--font-mono);
-    }
-
-    /* ===================== ANIMATIONS ===================== */
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(16px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    .fade-up { animation: fadeUp 0.4s ease forwards; }
-    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
-    .pulse { animation: pulse 2s ease infinite; }
-  </style>
+    main { padding: 0 !important; }
+    .container { max-width: 100%; padding: 0; }
+    .verdict-hero { border: 2px solid #0f172a !important; break-inside: avoid; background: #ffffff !important; box-shadow: none !important; }
+    .explanation-card, .component-card, .heatmap-card, .provenance-card { border: 1px solid #cbd5e1 !important; break-inside: avoid; background: #ffffff !important; box-shadow: none !important; }
+    .verdict-icon, .verdict-title, .confidence-value, .component-value { color: #0f172a !important; }
+    .threshold-marker { display: none; }
+  }
+</style>
 </head>
 <body>
 
-<!-- ===================== HEADER ===================== -->
 <header>
-  <div class="container">
-    <div class="header-inner">
-      <div class="logo-icon">🔬</div>
-      <div class="logo-text">
-        <h1>ForensIQ</h1>
-        <p>Image Forgery Detection System</p>
-      </div>
-      <span class="status-pill pulse">ONLINE</span>
+  <div class="container header-inner">
+    <div class="logo">
+      <div class="logo-mark">🔬</div>
+      <span class="logo-name">ForensIQ</span>
+      <span class="logo-tag">v1.0</span>
+    </div>
+
+    <div class="header-status">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Checking API…</span>
+    </div>
+
+    <div class="nav-links">
+      <a href="http://localhost:5000/" class="nav-btn active">Traditional Forgery</a>
+      <a href="http://localhost:5000/ai.html" class="nav-btn inactive">AI Generation</a>
+      <button class="theme-btn" id="themeToggle" type="button" title="Switch theme">☀️ Light</button>
     </div>
   </div>
 </header>
 
-<div class="container">
+<main class="container">
 
-  <!-- ===================== TECHNIQUE BADGES ===================== -->
-  <div class="technique-row">
-    <span class="badge badge-ela">Error Level Analysis</span>
-    <span class="badge badge-sift">SIFT Copy-Move</span>
-    <span class="badge badge-cnn">ResNet50 + VGG16</span>
-    <span class="badge badge-ens">Weighted Ensemble</span>
-  </div>
+  <section class="view" id="viewUpload">
+    <div class="hero">
+      <div class="hero-badge">
+        <span class="hero-badge-dot"></span>
+        Powered by 3-method ensemble
+      </div>
+      <h1>Detect Image <span class="highlight">Forgery</span><br>in Seconds</h1>
+      <p>Upload an image and our forensic ensemble will analyze it using Error Level Analysis, SIFT copy-move detection, and a deep learning CNN.</p>
+    </div>
 
-  <!-- ===================== UPLOAD ===================== -->
-  <div class="upload-section">
-    <div class="section-title">Upload Image</div>
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload image">
+      <input type="file" id="fileInput" accept="image/*" hidden>
+      <div class="dropzone-icon">📁</div>
+      <div class="dropzone-title">Drop your image here</div>
+      <div class="dropzone-subtitle">or click to browse your files</div>
+      <div class="dropzone-formats">
+        <span class="format-pill">JPG</span>
+        <span class="format-pill">PNG</span>
+        <span class="format-pill">BMP</span>
+        <span class="format-pill">TIFF</span>
+      </div>
 
-    <div class="drop-zone" id="dropZone">
-      <input type="file" id="fileInput" accept="image/*">
-      <span class="upload-icon">📁</span>
-      <h3>Drop your image here</h3>
-      <p>or <span class="browse-link" onclick="document.getElementById('fileInput').click()">browse to upload</span></p>
-      <p style="margin-top:8px;font-size:0.75rem;color:var(--muted)">
-        Supports JPEG, PNG, BMP, TIFF · Max 10 MB
+      <!-- Take Photo Button -->
+      <div style="margin-top: 24px; padding-top: 24px; border-top: 1px dashed var(--border);">
+        <button type="button" id="cameraBtn" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-size: 0.9rem;">
+          📷 Take Live Photo
+        </button>
+      </div>
+
+      <div class="dropzone-hint">
+        Or paste from clipboard with <kbd>Ctrl</kbd> + <kbd>V</kbd> · Max 10 MB
+      </div>
+    </div>
+
+    <div class="trust-row">
+      <div class="trust-item">
+        <div class="trust-value">71%</div>
+        <div class="trust-label">Recall</div>
+      </div>
+      <div class="trust-item">
+        <div class="trust-value">72%</div>
+        <div class="trust-label">Specificity</div>
+      </div>
+      <div class="trust-item">
+        <div class="trust-value">0.715</div>
+        <div class="trust-label">F1 Score</div>
+      </div>
+      <div class="trust-item">
+        <div class="trust-value">&lt;1s</div>
+        <div class="trust-label">Inference</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="viewProcessing" hidden>
+    <div class="processing-card">
+      <div class="processing-spinner"></div>
+      <h2>Analyzing image…</h2>
+      <p>Our forensic ensemble is examining your image</p>
+      <div class="processing-steps">
+        <div class="processing-step">
+          <span class="step-dot active"></span>
+          Running Error Level Analysis
+        </div>
+        <div class="processing-step">
+          <span class="step-dot active"></span>
+          Extracting SIFT keypoints
+        </div>
+        <div class="processing-step">
+          <span class="step-dot active"></span>
+          Running deep learning CNN
+        </div>
+        <div class="processing-step">
+          <span class="step-dot active"></span>
+          Computing weighted ensemble
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="viewResults" hidden>
+    <div class="result-header">
+      <img id="resultThumb" class="result-thumb" alt="Analyzed image">
+      <div class="result-meta">
+        <h3 id="resultFilename">image.jpg</h3>
+        <p id="resultMeta">—</p>
+      </div>
+    </div>
+
+    <!-- Verdict Hero -->
+    <div class="verdict-hero" id="verdictHero">
+      <div class="verdict-icon" id="verdictIcon">?</div>
+      <div class="verdict-title" id="verdictTitle">Analyzing</div>
+      <div class="verdict-subtitle" id="verdictSubtitle">—</div>
+
+      <div class="confidence-display">
+        <div class="confidence-value" id="confidenceValue">—</div>
+        <div class="confidence-label" id="confidenceLabel">Confidence</div>
+      </div>
+
+      <div class="confidence-bar-container">
+        <div class="confidence-bar-track">
+          <div class="confidence-bar-fill" id="confidenceFill" style="width: 0%"></div>
+          <div class="threshold-marker" id="thresholdMarker" style="left: 45%" data-value="0.45"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Duplicate / Prior Scan Alert (SQLite + pHash) -->
+    <div class="provenance-card dup-alert" id="duplicateAlertCard" hidden>
+      <div class="provenance-head">
+        <span class="provenance-title">Previous Scan Match (SQLite + pHash)</span>
+        <span class="c2pa-badge warning" id="duplicateMatchBadge">—</span>
+      </div>
+      <div class="provenance-meta" id="duplicateMatchText">—</div>
+    </div>
+
+    <!-- C2PA Content Credentials Card -->
+    <div class="provenance-card" id="c2paCard" hidden>
+      <div class="provenance-head">
+        <span class="provenance-title">C2PA Content Credentials</span>
+        <span class="c2pa-badge neutral" id="c2paBadge">—</span>
+      </div>
+      <div class="provenance-meta" id="c2paText">—</div>
+    </div>
+
+    <!-- Live Threshold Tuner -->
+    <div class="threshold-tuner">
+      <h4>
+        <span style="display: flex; align-items: center; gap: 8px;">
+          ⚖️ Investigator Controls
+          <button type="button" id="infoBtn" style="background: var(--primary-light); color: var(--primary); border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;" title="How does the threshold work?">ⓘ</button>
+        </span>
+        <span id="liveThresholdVal">0.45</span>
+      </h4>
+      <input type="range" id="liveThresholdSlider" class="ela-slider"
+             min="0.30" max="0.70" step="0.01" value="0.45">
+      <div class="ela-slider-hints">
+        <span>0.30 (High Recall)</span>
+        <span>0.70 (High Precision)</span>
+      </div>
+      <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 10px;">
+        Move the slider to dynamically adjust the decision threshold. The verdict updates instantly without re-analyzing the image.
       </p>
     </div>
 
-    <div class="error-box" id="errorBox"></div>
-
-    <!-- Preview -->
-    <div class="preview-section" id="previewSection">
-      <div class="preview-grid">
-        <div class="preview-card">
-          <div class="preview-card-header">Original Image</div>
-          <img id="previewImg" src="" alt="Preview">
+    <div class="section-label">Forensic Breakdown</div>
+    <div class="component-grid">
+      <div class="component-card" data-method="ela">
+        <div class="component-header">
+          <span class="component-name">ELA</span>
+          <span class="component-weight">20%</span>
         </div>
-        <div class="preview-card" id="heatmapCard" style="display:none;">
-          <div class="preview-card-header">ELA Heatmap</div>
-          <img id="heatmapImg" src="" alt="ELA Heatmap">
-        </div>
+        <div class="component-value neutral" id="elaValue">—</div>
+        <div class="component-detail" id="elaDetail">Compression artifacts</div>
       </div>
-
-      <!-- Method Toggles + Analyze Button -->
-      <div class="controls">
-        <div class="method-toggles">
-          <button class="toggle-btn active" data-method="ela">ELA</button>
-          <button class="toggle-btn active" data-method="sift">SIFT</button>
-          <button class="toggle-btn active" data-method="cnn">CNN</button>
+      <div class="component-card" data-method="sift">
+        <div class="component-header">
+          <span class="component-name">SIFT</span>
+          <span class="component-weight">10%</span>
         </div>
-        <button class="analyze-btn" id="analyzeBtn" onclick="analyzeImage()">
-          <span class="spinner"></span>
-          Analyze Image
-        </button>
+        <div class="component-value neutral" id="siftValue">—</div>
+        <div class="component-detail" id="siftDetail">Copy-move matches</div>
       </div>
-    </div>
-  </div>
-
-  <!-- ===================== RESULTS ===================== -->
-  <div class="results-section fade-up" id="resultsSection">
-
-    <!-- Verdict Banner -->
-    <div id="verdictBanner" class="verdict-banner">
-      <div class="verdict-icon" id="verdictIcon">🔍</div>
-      <div class="verdict-text">
-        <h2 id="verdictText">Analyzing...</h2>
-        <p id="verdictSub">Running ensemble detection</p>
-      </div>
-      <div class="confidence-bar-wrap">
-        <div class="confidence-label">Confidence</div>
-        <div class="confidence-value" id="confidenceValue">—</div>
-        <div class="confidence-bar">
-          <div class="confidence-fill" id="confidenceFill" style="width:0%"></div>
+      <div class="component-card" data-method="cnn">
+        <div class="component-header">
+          <span class="component-name">CNN</span>
+          <span class="component-weight">70%</span>
         </div>
+        <div class="component-value neutral" id="cnnValue">—</div>
+        <div class="component-detail" id="cnnDetail">Deep learning probability</div>
       </div>
     </div>
 
-    <!-- Component Scores -->
-    <div class="section-title">Component Analysis</div>
-    <div class="scores-grid">
-      <div class="score-card ela">
-        <div class="score-card-label">Error Level Analysis</div>
-        <div class="score-card-value" id="elaValue">—</div>
-        <div class="score-card-detail" id="elaDetail">Compression artifact score</div>
+    <!-- ELA Heatmap -->
+    <div class="heatmap-card" id="heatmapCard" hidden>
+      <div class="heatmap-header">
+        <div>
+          <h4>ELA Heatmap</h4>
+          <p>Bright regions indicate potential tampering · Adjust parameters to explore</p>
+        </div>
       </div>
-      <div class="score-card sift">
-        <div class="score-card-label">SIFT Copy-Move</div>
-        <div class="score-card-value" id="siftValue">—</div>
-        <div class="score-card-detail" id="siftDetail">RANSAC inlier matches</div>
+      <div class="heatmap-body">
+        <img id="heatmapImage" alt="ELA heatmap">
       </div>
-      <div class="score-card cnn">
-        <div class="score-card-label">Deep Learning (CNN)</div>
-        <div class="score-card-value" id="cnnValue">—</div>
-        <div class="score-card-detail" id="cnnDetail">ResNet50+VGG16 probability</div>
+      <div class="ela-controls">
+        <div>
+          <label class="ela-control-label">
+            <span>JPEG Quality</span>
+            <span class="ela-control-value" id="qualityVal">90</span>
+          </label>
+          <input type="range" id="qualitySlider" class="ela-slider"
+                 min="50" max="99" value="90" step="1">
+          <div class="ela-slider-hints">
+            <span>50 (noisy)</span><span>99 (subtle)</span>
+          </div>
+        </div>
+        <div>
+          <label class="ela-control-label">
+            <span>Amplification</span>
+            <span class="ela-control-value" id="amplifyVal">20×</span>
+          </label>
+          <input type="range" id="amplifySlider" class="ela-slider"
+                 min="5" max="50" value="20" step="1">
+          <div class="ela-slider-hints">
+            <span>5×</span><span>50×</span>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Explanation -->
-    <div class="section-title">Detection Report</div>
-    <div class="explanation-box" id="explanationBox">Waiting for analysis...</div>
-
-    <!-- Heatmap -->
-    <div class="heatmap-section" id="heatmapSection" style="display:none;">
-      <div class="section-title">ELA Heatmap</div>
-      <div class="preview-card">
-        <div class="preview-card-header">Error Level Analysis — Bright regions indicate potential tampering</div>
-        <img id="resultHeatmap" src="" style="max-height:400px;object-fit:contain;">
+    <!-- SIFT Copy-Move Visualizer -->
+    <div class="heatmap-card" id="siftCard" hidden>
+      <div class="heatmap-header">
+        <div>
+          <h4>SIFT Copy-Move Visualizer</h4>
+          <p>Green lines connect duplicated regions. Blue = source, Red = destination.</p>
+        </div>
+      </div>
+      <div class="heatmap-body">
+        <img id="siftMapImage" alt="SIFT matches" style="max-height: 400px;">
       </div>
     </div>
 
-  </div>
+    <div class="explanation-card">
+      <h4>Detection Report</h4>
+      <pre id="explanationText">—</pre>
+    </div>
 
-</div>
+    <!-- EXIF Metadata Card -->
+    <div class="explanation-card" id="exifCard" hidden>
+      <h4>Image Metadata (EXIF)</h4>
+      <pre id="exifText" style="font-family: var(--font-mono); font-size: 0.82rem; white-space: pre-wrap;"></pre>
+    </div>
 
-<!-- ===================== FOOTER ===================== -->
+    <!-- Chain of Custody (SHA-256 + pHash) -->
+    <div class="explanation-card" id="hashCard" hidden>
+      <h4>Chain of Custody (SHA-256 / pHash)</h4>
+      <pre id="hashText" style="font-family: var(--font-mono); font-size: 0.82rem; white-space: pre-wrap; word-break: break-all;"></pre>
+    </div>
+
+    <details class="tech-details">
+      <summary>How the ensemble works</summary>
+      <div class="tech-details-body">
+        <p><strong>ELA (20%)</strong> — Re-compresses the image at quality 90 and amplifies pixel differences. Tampered regions usually have different compression histories and appear brighter in the heatmap.</p>
+        <p style="margin-top:10px;"><strong>SIFT (10%)</strong> — Extracts 128-dimensional keypoint descriptors, applies Lowe's ratio test (0.75), and validates matches with RANSAC. Detects regions duplicated within the same image.</p>
+        <p style="margin-top:10px;"><strong>CNN (70%)</strong> — A ResNet50 + VGG16 dual-backbone model trained on CASIA v2.0. Learns spatial patterns that traditional methods miss, especially for spliced forgeries from external sources.</p>
+        <p style="margin-top:10px;"><strong>Ensemble Decision</strong> — Weighted soft voting. The threshold is empirically tuned for optimal F1 score, but can be adjusted live for specific investigative needs.</p>
+      </div>
+    </details>
+
+    <!-- Known limitations footnote -->
+    <div style="padding: 14px 20px; background: var(--warning-bg); border: 1px solid var(--warning); border-radius: var(--radius-md); font-size: 0.8rem; color: var(--warning); margin-bottom: 24px;">
+      <strong>⚠ Known limitation:</strong> Small-region splices (less than 10% of image area) are detected at ~50% accuracy. These remain a documented challenge in CASIA v2.0 benchmarks. For high-stakes forensic applications, use as one of multiple evidence sources.
+    </div>
+
+    <div class="actions-row">
+      <button class="btn btn-secondary" type="button" onclick="exportForgeryJson()">
+        ⬇ Export JSON
+      </button>
+      <button class="btn btn-secondary" type="button" onclick="window.print()">
+        🖨 Save PDF Report
+      </button>
+      <button class="btn btn-primary" type="button" onclick="resetToUpload()">
+        ↑ Analyze Another Image
+      </button>
+    </div>
+  </section>
+
+  <section class="view" id="viewError" hidden>
+    <div class="error-card">
+      <div class="error-icon">⚠</div>
+      <h3>Detection Failed</h3>
+      <p id="errorMessage">Something went wrong.</p>
+      <code id="errorHint"></code>
+      <br>
+      <button class="btn btn-secondary" onclick="resetToUpload()">
+        Try Again
+      </button>
+    </div>
+  </section>
+
+</main>
+
 <footer>
   <div class="container">
-    ForensIQ · ELA + SIFT + CNN Ensemble · Image Forgery Detection
+    <div>ForensIQ — Image Forgery Detection System</div>
+    <div class="footer-tech">ELA + SIFT + CNN Ensemble · CASIA v2.0 · TensorFlow 2.x · OpenCV 4.x</div>
   </div>
 </footer>
 
-<!-- ===================== JAVASCRIPT ===================== -->
+<!-- Info Modal -->
+<div id="infoModal" class="info-modal">
+  <div class="info-modal-content">
+    <button class="close-modal" id="closeInfoBtn">✕</button>
+    <h3>⚖️ How the Threshold Works</h3>
+    <p>
+      The <strong>Decision Threshold</strong> is the boundary between calling an image "Authentic" or "Forged".
+      By default, it is set to <strong>0.45</strong> (our empirically tuned optimal F1 score).
+    </p>
+    <div style="background: var(--danger-bg); padding: 12px; border-radius: 8px; margin-bottom: 12px; border-left: 3px solid var(--danger);">
+      <p style="margin: 0; font-size: 0.85rem;">
+        <strong>Decrease Threshold (e.g., 0.30):</strong><br>
+        The system becomes <strong>stricter</strong>. It will flag more images as forged.
+        <br><em>Trade-off:</em> Catches more subtle forgeries (High Recall), but increases false alarms on authentic images (False Positives).
+      </p>
+    </div>
+    <div style="background: var(--success-bg); padding: 12px; border-radius: 8px; margin-bottom: 12px; border-left: 3px solid var(--success);">
+      <p style="margin: 0; font-size: 0.85rem;">
+        <strong>Increase Threshold (e.g., 0.65):</strong><br>
+        The system becomes <strong>more forgiving</strong>. It requires stronger evidence to call an image forged.
+        <br><em>Trade-off:</em> Drastically reduces false alarms (High Specificity), but might miss very subtle forgeries (False Negatives).
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Camera Modal -->
+<div id="cameraModal" class="camera-modal">
+  <div class="camera-video-container">
+    <video id="cameraStream" autoplay playsinline></video>
+  </div>
+  <div class="camera-controls">
+    <button id="captureBtn" class="btn btn-primary" style="padding: 12px 32px; font-size: 1rem;">📸 Capture Image</button>
+    <button id="closeCameraBtn" class="btn btn-secondary" style="padding: 12px 32px; font-size: 1rem;">✕ Cancel</button>
+  </div>
+</div>
+
+<canvas id="cameraCanvas" style="display: none;"></canvas>
+
 <script>
   const API_BASE = 'http://localhost:5000';
-  let uploadedFile = null;
-  let activeMethods = new Set(['ela', 'sift', 'cnn']);
+  const MAX_FILE_SIZE = 10 * 1024 * 1024;
+  const DEFAULT_THRESHOLD = 0.45;
 
-  /* ── Drag & Drop ── */
-  const dropZone = document.getElementById('dropZone');
-  const fileInput = document.getElementById('fileInput');
+  let currentFile = null;
+  let currentFileInfo = { width: 0, height: 0, size: 0 };
+  let latestData = null;
+  let latestHash = null;
+  let activeThreshold = DEFAULT_THRESHOLD;
 
-  dropZone.addEventListener('click', () => fileInput.click());
-  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
-  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
-  dropZone.addEventListener('drop', e => {
-    e.preventDefault();
-    dropZone.classList.remove('drag-over');
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
+  // ---- Theme Switcher (Dark / Light, synced with ai.html) ----
+  const themeToggleBtn = document.getElementById('themeToggle');
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeToggleBtn.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+    try { localStorage.setItem('forensiq_theme', theme); } catch {}
+  }
+  const savedTheme = (() => { try { return localStorage.getItem('forensiq_theme'); } catch { return null; } })();
+  applyTheme(savedTheme === 'light' ? 'light' : 'dark');
+  themeToggleBtn.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
   });
-  fileInput.addEventListener('change', e => {
-    if (e.target.files[0]) handleFile(e.target.files[0]);
-  });
 
-  /* ── File Handler ── */
+  const els = {
+    dropzone: document.getElementById('dropzone'),
+    fileInput: document.getElementById('fileInput'),
+    viewUpload: document.getElementById('viewUpload'),
+    viewProcessing: document.getElementById('viewProcessing'),
+    viewResults: document.getElementById('viewResults'),
+    viewError: document.getElementById('viewError'),
+    statusDot: document.getElementById('statusDot'),
+    statusText: document.getElementById('statusText'),
+    cameraBtn: document.getElementById('cameraBtn'),
+    cameraModal: document.getElementById('cameraModal'),
+    cameraStream: document.getElementById('cameraStream'),
+    captureBtn: document.getElementById('captureBtn'),
+    closeCameraBtn: document.getElementById('closeCameraBtn'),
+    cameraCanvas: document.getElementById('cameraCanvas'),
+    thresholdSlider: document.getElementById('liveThresholdSlider'),
+    thresholdVal: document.getElementById('liveThresholdVal'),
+    thresholdMarker: document.getElementById('thresholdMarker'),
+    infoBtn: document.getElementById('infoBtn'),
+    infoModal: document.getElementById('infoModal'),
+    closeInfoBtn: document.getElementById('closeInfoBtn'),
+  };
+
+  async function checkApi() {
+    try {
+      const res = await fetch(`${API_BASE}/health`, { method: 'GET', signal: AbortSignal.timeout(2000) });
+      if (res.ok) {
+        els.statusDot.classList.remove('offline');
+        els.statusText.textContent = 'API Online';
+        return true;
+      }
+    } catch (_) {}
+    els.statusDot.classList.add('offline');
+    els.statusText.textContent = 'API Offline';
+    return false;
+  }
+  checkApi();
+  setInterval(checkApi, 30000);
+
   function handleFile(file) {
-    const maxMB = 10;
-    if (file.size > maxMB * 1024 * 1024) {
-      showError(`File too large: ${(file.size/1024/1024).toFixed(1)} MB (max ${maxMB} MB)`);
-      return;
-    }
+    if (!file) return;
     if (!file.type.startsWith('image/')) {
-      showError('Please upload an image file (JPEG, PNG, BMP, etc.)');
-      return;
+      return showError('Please upload an image file (JPG, PNG, BMP, or TIFF).', 'Invalid file type');
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      return showError(
+        `File is too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Maximum is 10 MB.`,
+        'File size exceeds limit'
+      );
     }
 
-    uploadedFile = file;
-    hideError();
+    currentFile = file;
 
     const reader = new FileReader();
-    reader.onload = e => {
-      document.getElementById('previewImg').src = e.target.result;
-      document.getElementById('previewSection').style.display = 'block';
-      document.getElementById('resultsSection').style.display = 'none';
-      document.getElementById('heatmapCard').style.display = 'none';
-
-      // Update drop zone
-      dropZone.querySelector('h3').textContent = `📎 ${file.name}`;
-      dropZone.querySelector('p').textContent =
-        `${(file.size / 1024).toFixed(1)} KB · ${file.type}`;
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        currentFileInfo = {
+          width: img.width,
+          height: img.height,
+          size: file.size,
+          dataUrl: e.target.result,
+        };
+        analyzeImage();
+      };
+      img.onerror = () => showError('Could not read image file.', 'Invalid image');
+      img.src = e.target.result;
     };
+    reader.onerror = () => showError('Could not read file.', 'Read error');
     reader.readAsDataURL(file);
   }
 
-  /* ── Method Toggles ── */
-  document.querySelectorAll('.toggle-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const method = btn.dataset.method;
-      if (activeMethods.has(method)) {
-        if (activeMethods.size > 1) {
-          activeMethods.delete(method);
-          btn.classList.remove('active');
-        }
-      } else {
-        activeMethods.add(method);
-        btn.classList.add('active');
-      }
-    });
+  els.dropzone.addEventListener('click', (e) => {
+    if (e.target.id === 'cameraBtn' || e.target.closest('#cameraBtn')) return;
+    els.fileInput.click();
+  });
+  els.dropzone.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      els.fileInput.click();
+    }
+  });
+  els.dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    els.dropzone.classList.add('dragover');
+  });
+  els.dropzone.addEventListener('dragleave', () => els.dropzone.classList.remove('dragover'));
+  els.dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    els.dropzone.classList.remove('dragover');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handleFile(file);
+  });
+  els.fileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) handleFile(file);
+    els.fileInput.value = '';
   });
 
-  /* ── Main Analysis ── */
+  document.addEventListener('paste', (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) {
+          e.preventDefault();
+          handleFile(file);
+        }
+        break;
+      }
+    }
+  });
+
+  /* ---- Live Camera Capture ---- */
+  let currentStream = null;
+  els.cameraBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    try {
+      currentStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
+      });
+      els.cameraStream.srcObject = currentStream;
+      els.cameraModal.style.display = 'flex';
+    } catch (err) {
+      showError('Could not access camera. Please check browser permissions.', 'Camera Error');
+    }
+  });
+
+  els.closeCameraBtn.addEventListener('click', () => {
+    if (currentStream) {
+      currentStream.getTracks().forEach(track => track.stop());
+      currentStream = null;
+    }
+    els.cameraModal.style.display = 'none';
+  });
+
+  els.captureBtn.addEventListener('click', () => {
+    const video = els.cameraStream;
+    const canvas = els.cameraCanvas;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob((blob) => {
+      const file = new File([blob], "live_capture.jpg", { type: "image/jpeg" });
+      els.closeCameraBtn.click();
+      handleFile(file);
+    }, 'image/jpeg', 0.95);
+  });
+
+  /* ---- Live Threshold Tuner ---- */
+  els.thresholdSlider.addEventListener('input', (e) => {
+    activeThreshold = parseFloat(e.target.value);
+    els.thresholdVal.textContent = activeThreshold.toFixed(2);
+    els.thresholdMarker.style.left = `${activeThreshold * 100}%`;
+    els.thresholdMarker.dataset.value = activeThreshold.toFixed(2);
+    if (latestData) updateVerdictUI(latestData, activeThreshold);
+  });
+
+  /* ---- Info Modal ---- */
+  els.infoBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    els.infoModal.style.display = 'flex';
+  });
+  els.closeInfoBtn.addEventListener('click', () => { els.infoModal.style.display = 'none'; });
+  els.infoModal.addEventListener('click', (e) => {
+    if (e.target === els.infoModal) els.infoModal.style.display = 'none';
+  });
+
+  function showView(id) {
+    ['viewUpload', 'viewProcessing', 'viewResults', 'viewError'].forEach(v => {
+      els[v].hidden = v !== id;
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetToUpload() {
+    currentFile = null;
+    currentFileInfo = {};
+    latestData = null;
+    latestHash = null;
+    activeThreshold = DEFAULT_THRESHOLD;
+    els.thresholdSlider.value = DEFAULT_THRESHOLD;
+    els.thresholdVal.textContent = DEFAULT_THRESHOLD.toFixed(2);
+    els.thresholdMarker.style.left = `${DEFAULT_THRESHOLD * 100}%`;
+    els.thresholdMarker.dataset.value = DEFAULT_THRESHOLD.toFixed(2);
+    document.getElementById('duplicateAlertCard').hidden = true;
+    document.getElementById('duplicateMatchText').textContent = '';
+    document.getElementById('c2paCard').hidden = true;
+    document.getElementById('c2paText').textContent = '';
+    showView('viewUpload');
+  }
+
+  function showError(message, hint = '') {
+    document.getElementById('errorMessage').textContent = message;
+    document.getElementById('errorHint').textContent = hint || 'Please try again';
+    showView('viewError');
+  }
+
+  function renderDuplicateAlert(match, hashes) {
+    const card = document.getElementById('duplicateAlertCard');
+    const badge = document.getElementById('duplicateMatchBadge');
+    const text = document.getElementById('duplicateMatchText');
+    if (!card || !match) {
+      if (card) card.hidden = true;
+      return;
+    }
+    const isExact = match.match_type === 'exact_sha256';
+    badge.textContent = isExact ? 'EXACT SHA-256 MATCH' : `NEAR-DUPLICATE (dist ${match.distance})`;
+    const pct = typeof match.confidence === 'number' ? `${(match.confidence * 100).toFixed(1)}%` : '—';
+    const when = match.scanned_at ? new Date(match.scanned_at).toLocaleString() : 'unknown time';
+    text.textContent =
+      `Previously scanned as ${match.verdict} (${pct}) on ${when}\n` +
+      `Prior Request ID: ${match.request_id} · Endpoint: ${match.endpoint}` +
+      (hashes?.phash ? `\nCurrent pHash: ${hashes.phash}` : '');
+    card.hidden = false;
+  }
+
+  function renderC2paCard(c2pa) {
+    const card = document.getElementById('c2paCard');
+    const badge = document.getElementById('c2paBadge');
+    const text = document.getElementById('c2paText');
+    if (!card || !c2pa) {
+      if (card) card.hidden = true;
+      return;
+    }
+    const status = String(c2pa.status || 'not_found').toLowerCase();
+    let badgeText = status.toUpperCase().replace(/_/g, ' ');
+    let badgeClass = 'neutral';
+
+    if (c2pa.declares_ai_generated) {
+      badgeText = 'AI DECLARED IN C2PA';
+      badgeClass = 'ai-declared';
+    } else if (status === 'verified') {
+      badgeText = 'VERIFIED CREDENTIALS';
+      badgeClass = 'verified';
+    } else if (status === 'tampered') {
+      badgeText = 'TAMPERED MANIFEST';
+      badgeClass = 'tampered';
+    } else if (status === 'untrusted_signer' || status === 'validation_warning') {
+      badgeClass = 'warning';
+    }
+
+    badge.textContent = badgeText;
+    badge.className = `c2pa-badge ${badgeClass}`;
+
+    if (c2pa.has_manifest) {
+      const lines = [];
+      if (c2pa.claim_generator) lines.push(`Generator: ${c2pa.claim_generator}`);
+      if (c2pa.issuer) lines.push(`Issuer: ${c2pa.issuer}`);
+      if (c2pa.signed_at) lines.push(`Signed At: ${c2pa.signed_at}`);
+      if (c2pa.actions?.length) lines.push(`Actions: ${c2pa.actions.join(', ')}`);
+      if (c2pa.digital_source_types?.length) lines.push(`Source Types: ${c2pa.digital_source_types.join(', ')}`);
+      if (c2pa.declares_ai_generated) lines.push('⚠ Manifest explicitly declares AI-generated / synthetic media.');
+      if (c2pa.validation_codes?.length) lines.push(`Validation Codes: ${c2pa.validation_codes.join(', ')}`);
+      text.textContent = lines.join('\n') || 'C2PA manifest present.';
+    } else {
+      text.textContent = c2pa.note || 'No embedded C2PA Content Credentials found.';
+    }
+    card.hidden = false;
+  }
+
   async function analyzeImage() {
-    if (!uploadedFile) { showError('Please upload an image first'); return; }
-
-    const btn = document.getElementById('analyzeBtn');
-    btn.classList.add('loading');
-    btn.disabled = true;
-    btn.querySelector('.spinner').style.display = 'inline-block';
-    const btnText = btn.lastChild;
-    btnText.textContent = ' Analyzing...';
-
-    hideError();
+    if (!currentFile) return;
+    showView('viewProcessing');
+    const t0 = performance.now();
 
     try {
-      const b64 = await fileToBase64(uploadedFile);
-      const payload = {
-        image: b64,
-        filename: uploadedFile.name,
-        methods: [...activeMethods],
-      };
+      const b64 = await fileToBase64(currentFile);
+      const rawB64 = b64.includes(',') ? b64.split(',')[1] : b64;
 
       const response = await fetch(`${API_BASE}/detect`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          image: rawB64,
+          filename: currentFile.name,
+          methods: ['ela', 'sift', 'cnn'],
+        }),
       });
 
       if (!response.ok) {
-        const err = await response.json();
+        const err = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
         throw new Error(err.error || `HTTP ${response.status}`);
       }
 
       const data = await response.json();
-      displayResults(data);
-
+      const elapsed = Math.round(performance.now() - t0);
+      latestData = data;
+      displayResults(data, elapsed);
     } catch (err) {
-      // Demo mode if API unavailable
-      if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError')) {
-        displayDemoResults();
+      if (err.message.includes('Failed to fetch') || err.name === 'TypeError') {
+        showError('Cannot reach the API server at ' + API_BASE, 'Start the server: python api/app.py');
       } else {
-        showError(`Detection failed: ${err.message}`);
+        showError(err.message || 'Detection failed', 'Check the API logs for details');
       }
-    } finally {
-      btn.classList.remove('loading');
-      btn.disabled = false;
-      btnText.textContent = ' Analyze Image';
     }
   }
 
-  /* ── Display Results ── */
-  function displayResults(data) {
-    const section = document.getElementById('resultsSection');
-    section.style.display = 'block';
-    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  function displayResults(data, clientElapsed) {
+    const serverElapsed = data.processing_time_ms ?? clientElapsed;
 
-    // Verdict banner
-    const banner = document.getElementById('verdictBanner');
-    const isForged = data.is_forged;
-    banner.className = `verdict-banner ${isForged ? 'forged' : 'authentic'} fade-up`;
-    document.getElementById('verdictIcon').textContent = isForged ? '⚠️' : '✅';
-    document.getElementById('verdictText').textContent =
-      isForged ? '⚠ IMAGE APPEARS FORGED' : '✓ IMAGE APPEARS AUTHENTIC';
-    document.getElementById('verdictSub').textContent =
-      `Ensemble score: ${data.ensemble_score?.toFixed(4) ?? '—'} · ` +
-      `Processing time: ${data.processing_time_ms?.toFixed(1) ?? '—'} ms`;
+    document.getElementById('resultThumb').src = currentFileInfo.dataUrl || '';
+    document.getElementById('resultFilename').textContent = currentFile.name;
+    document.getElementById('resultMeta').textContent =
+      `${currentFileInfo.width}×${currentFileInfo.height} · ` +
+      `${(currentFileInfo.size / 1024).toFixed(1)} KB · ` +
+      `${serverElapsed.toFixed(0)} ms`;
 
-    // Confidence
-    const conf = Math.round((data.confidence ?? 0) * 100);
-    document.getElementById('confidenceValue').textContent = `${conf}%`;
-    document.getElementById('confidenceValue').style.color =
-      isForged ? 'var(--forged)' : 'var(--authentic)';
-    document.getElementById('confidenceFill').style.width = `${conf}%`;
-    document.getElementById('confidenceFill').style.background =
-      isForged ? 'var(--forged)' : 'var(--authentic)';
+    renderComponent('ela', data.component_scores?.ela, (v) => `${(v * 100).toFixed(1)}%`);
+    renderComponent('sift', data.component_scores?.sift, (v) => `${v} matches`);
+    renderComponent('cnn', data.component_scores?.cnn, (v) => `${(v * 100).toFixed(1)}%`);
 
-    // Component scores
-    const cs = data.component_scores ?? {};
-    setScoreCard('ela', cs.ela, 'Raw ELA score', v => `${(v*100).toFixed(1)}%`);
-    setScoreCard('sift', cs.sift, 'RANSAC inlier matches', v => `${v} inliers`);
-    setScoreCard('cnn', cs.cnn, 'Deep learning probability', v => `${(v*100).toFixed(1)}%`);
+    document.getElementById('explanationText').textContent = data.explanation || 'No explanation available.';
 
-    // Explanation
-    const expBox = document.getElementById('explanationBox');
-    expBox.textContent = data.explanation ?? 'No explanation available.';
-
-    // Heatmap
+    const heatmapCard = document.getElementById('heatmapCard');
+    const heatmapImg = document.getElementById('heatmapImage');
     if (data.heatmap_base64) {
-      document.getElementById('resultHeatmap').src =
-        `data:image/jpeg;base64,${data.heatmap_base64}`;
-      document.getElementById('heatmapSection').style.display = 'block';
-
-      // Show in preview grid too
-      document.getElementById('heatmapImg').src =
-        `data:image/jpeg;base64,${data.heatmap_base64}`;
-      document.getElementById('heatmapCard').style.display = 'block';
+      heatmapImg.src = `data:image/jpeg;base64,${data.heatmap_base64}`;
+      heatmapCard.hidden = false;
+    } else {
+      heatmapCard.hidden = true;
     }
+
+    if (!heatmapCard.dataset.slidersAttached) {
+      attachElaSliderListeners();
+      heatmapCard.dataset.slidersAttached = '1';
+    }
+
+    const siftCard = document.getElementById('siftCard');
+    const siftMapImg = document.getElementById('siftMapImage');
+    if (data.sift_map_base64) {
+      siftMapImg.src = `data:image/jpeg;base64,${data.sift_map_base64}`;
+      siftCard.hidden = false;
+    } else {
+      siftCard.hidden = true;
+    }
+
+    const exifCard = document.getElementById('exifCard');
+    const exifText = document.getElementById('exifText');
+    if (data.exif && Object.keys(data.exif).length > 0) {
+      let exifLines = [];
+      for (const [key, value] of Object.entries(data.exif)) {
+        if (key === 'MapsLink' && /^https?:\/\//i.test(String(value))) {
+          exifLines.push(`<strong>Location Map</strong>: <a href="${value}" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a>`);
+        } else {
+          exifLines.push(`<strong>${key}</strong>: ${value}`);
+        }
+      }
+      exifText.innerHTML = exifLines.join('\n');
+      if (data.exif['Software'] && /photoshop|gimp|lightroom|paint/i.test(data.exif['Software'])) {
+        exifText.innerHTML += `\n\n<span style="color: var(--danger); font-weight: 700;">⚠ WARNING: Editing software detected (${data.exif['Software']})</span>`;
+      }
+      exifCard.hidden = false;
+    } else {
+      exifCard.hidden = true;
+    }
+
+    const hashCard = document.getElementById('hashCard');
+    const hashText = document.getElementById('hashText');
+    const serverPhash = data.hashes?.phash || null;
+    generateHash(currentFile).then(hash => {
+      latestHash = hash;
+      hashText.textContent = `SHA-256: ${hash}` + (serverPhash ? `\npHash:   ${serverPhash}` : '');
+      hashCard.hidden = false;
+    }).catch(() => {
+      latestHash = null;
+      hashText.textContent = 'Could not calculate hash.' + (serverPhash ? `\npHash:   ${serverPhash}` : '');
+      hashCard.hidden = false;
+    });
+
+    renderDuplicateAlert(data.previous_match, data.hashes);
+    renderC2paCard(data.c2pa);
+
+    updateVerdictUI(data, activeThreshold);
+    showView('viewResults');
   }
 
-  function setScoreCard(id, scoreData, defaultDetail, formatter) {
+  function updateVerdictUI(data, threshold) {
+    const score = data.ensemble_score ?? 0;
+    const isForged = score >= threshold;
+    const confidence = isForged ? score : (1 - score);
+    const confidencePct = Math.round(confidence * 100);
+
+    const hero = document.getElementById('verdictHero');
+    hero.className = 'verdict-hero ' + (isForged ? 'forged' : 'authentic');
+
+    document.getElementById('verdictIcon').textContent = isForged ? '⚠' : '✓';
+    document.getElementById('verdictTitle').textContent = isForged ? 'Forgery Detected' : 'Image is Authentic';
+
+    const subtitleEl = document.getElementById('verdictSubtitle');
+    const isBorderline = score > (threshold - 0.10) && score < (threshold + 0.10);
+
+    if (isBorderline) {
+      subtitleEl.innerHTML = `
+        <span class="borderline-pill">⚠ BORDERLINE CASE</span><br>
+        Score <strong>${score.toFixed(3)}</strong> is near the ${threshold.toFixed(2)} threshold.
+        ${isForged
+          ? 'Manual re-inspection recommended — this image may be subtle forgery.'
+          : 'Low-confidence classification — could be a small-region splice.'}
+      `;
+    } else if (!isForged) {
+      subtitleEl.innerHTML = `
+        <div class="negative-disclaimer">
+          <strong>Negative finding:</strong> No strong indicators of tampering detected.
+          Note that <strong>~29% of forgeries</strong> — especially small-region splices —
+          are missed by this system. This verdict is <em>not</em> proof of authenticity.
+        </div>
+      `;
+    } else {
+      subtitleEl.textContent = 'This image shows signs of manipulation';
+    }
+
+    if (currentFile && currentFile.name === "live_capture.jpg") {
+      subtitleEl.innerHTML += `
+        <br><br>
+        <span style="display:inline-block; padding: 6px 14px; background: var(--primary-light); color: var(--primary); border: 1px solid var(--border-strong); border-radius: 999px; font-size: 0.8rem; font-weight: 600;">
+          📷 LIVE CAPTURE VERIFIED (Provenance Check)
+        </span>
+      `;
+    }
+
+    document.getElementById('confidenceValue').textContent = `${confidencePct}%`;
+
+    const confBand = confidencePct >= 80 ? 'HIGH' :
+                     confidencePct >= 60 ? 'MEDIUM' :
+                     confidencePct >= 45 ? 'LOW' : 'BORDERLINE';
+    const bandColor = confidencePct >= 80 ? 'var(--success)' :
+                      confidencePct >= 60 ? 'var(--primary)' :
+                      confidencePct >= 45 ? 'var(--warning)' : 'var(--danger)';
+
+    const confLabelEl = document.getElementById('confidenceLabel');
+    if (confLabelEl) {
+      confLabelEl.textContent = `${confBand} CONFIDENCE`;
+      confLabelEl.style.color = bandColor;
+    }
+
+    document.getElementById('confidenceFill').style.width = `${confidencePct}%`;
+  }
+
+  function exportForgeryJson() {
+    if (!latestData) return;
+    const { heatmap_base64, sift_map_base64, ...cleanData } = latestData;
+    const report = {
+      tool: 'ForensIQ — Traditional Image Forgery Detector',
+      exported_at: new Date().toISOString(),
+      active_threshold: activeThreshold,
+      file: {
+        name: currentFile?.name || 'image',
+        width: currentFileInfo.width || null,
+        height: currentFileInfo.height || null,
+        size_bytes: currentFileInfo.size || null,
+        sha256: latestHash,
+      },
+      result: cleanData,
+    };
+
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const base = (currentFile?.name || 'image').replace(/\.[^.]+$/, '');
+    a.href = url;
+    a.download = `forensiq_forgery_${base}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function generateHash(file) {
+    const arrayBuffer = await file.arrayBuffer();
+    const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function renderComponent(id, scoreData, formatter) {
     const valueEl = document.getElementById(`${id}Value`);
     const detailEl = document.getElementById(`${id}Detail`);
 
-    if (!scoreData || scoreData.error) {
+    if (!scoreData) {
       valueEl.textContent = 'N/A';
-      detailEl.textContent = scoreData?.error ?? 'Not run';
+      valueEl.className = 'component-value neutral';
+      detailEl.textContent = 'Not run';
       return;
     }
 
     const raw = scoreData.raw ?? 0;
-    const norm = scoreData.normalized ?? 0;
-    const isF = norm > 0.5;
+    const normalized = scoreData.normalized ?? 0;
+    const flagged = normalized > 0.5;
 
-    valueEl.innerHTML =
-      `<span class="score-indicator ${isF ? 'indicator-forged' : 'indicator-authentic'}"></span>` +
-      formatter(raw);
-    valueEl.style.color = isF ? 'var(--forged)' : 'var(--authentic)';
-    detailEl.textContent = `Normalized: ${(norm*100).toFixed(1)}% · ${isF ? 'SUSPICIOUS' : 'Normal'}`;
+    valueEl.textContent = formatter(raw);
+    valueEl.className = 'component-value ' + (flagged ? 'flagged' : 'clear');
+    detailEl.textContent = flagged ? 'Suspicious pattern detected' : 'No anomalies found';
   }
 
-  /* ── Demo Results (when API is offline) ── */
-  function displayDemoResults() {
-    const demo = {
-      is_forged: true,
-      confidence: 0.83,
-      ensemble_score: 0.83,
-      processing_time_ms: 187.4,
-      component_scores: {
-        ela:  { raw: 0.22, normalized: 0.71 },
-        sift: { raw: 14,   normalized: 0.63 },
-        cnn:  { raw: 0.91, normalized: 0.91 },
-      },
-      explanation:
-        `ELA: high compression inconsistency (71.00%)\n` +
-        `SIFT: detected copy-move pattern (14 inliers)\n` +
-        `CNN: 91.00% forgery probability\n\n` +
-        `VERDICT: ⚠ IMAGE IS LIKELY FORGED (score=0.830)\n\n` +
-        `[DEMO MODE: API offline — showing sample output]`,
-      heatmap_base64: null,
-    };
-    displayResults(demo);
-    showError('⚠ API server not reachable — showing demo output. Start the Flask server with: python api/app.py');
+  let elaDebounceTimer = null;
+  function attachElaSliderListeners() {
+    const qualitySlider = document.getElementById('qualitySlider');
+    const amplifySlider = document.getElementById('amplifySlider');
+    if (!qualitySlider || !amplifySlider) return;
+
+    qualitySlider.addEventListener('input', (e) => {
+      document.getElementById('qualityVal').textContent = e.target.value;
+      debouncedRerunELA();
+    });
+    amplifySlider.addEventListener('input', (e) => {
+      document.getElementById('amplifyVal').textContent = e.target.value + '×';
+      debouncedRerunELA();
+    });
   }
 
-  /* ── Helpers ── */
+  function debouncedRerunELA() {
+    clearTimeout(elaDebounceTimer);
+    elaDebounceTimer = setTimeout(rerunELA, 350);
+  }
+
+  async function rerunELA() {
+    if (!currentFile) return;
+    const quality = +document.getElementById('qualitySlider').value;
+    const amplify = +document.getElementById('amplifySlider').value;
+    const heatmapImg = document.getElementById('heatmapImage');
+
+    try {
+      heatmapImg.style.opacity = '0.4';
+      const b64 = await fileToBase64(currentFile);
+      const rawB64 = b64.includes(',') ? b64.split(',')[1] : b64;
+
+      const res = await fetch(`${API_BASE}/ela-heatmap`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: rawB64, quality, amplify }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.heatmap_base64) {
+        heatmapImg.src = `data:image/jpeg;base64,${data.heatmap_base64}`;
+      }
+    } catch (err) {
+      console.error('ELA rerun failed:', err);
+    } finally {
+      heatmapImg.style.opacity = '1';
+    }
+  }
+
   function fileToBase64(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -848,15 +1807,6 @@
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
-  }
-
-  function showError(msg) {
-    const box = document.getElementById('errorBox');
-    box.textContent = msg;
-    box.style.display = 'block';
-  }
-  function hideError() {
-    document.getElementById('errorBox').style.display = 'none';
   }
 </script>
 

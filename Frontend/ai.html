@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForensIQ — AI Generation Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* ---- DARK THEME (Default: Forensic Lab) ---- */
+  :root,
+  [data-theme="dark"] {
+    --bg: #0b1120;
+    --bg-grid: rgba(148, 163, 184, 0.08);
+    --hero-glow: radial-gradient(600px circle at 50% 0%, rgba(124, 58, 237, 0.18), rgba(37, 99, 235, 0.08) 45%, transparent 75%);
+    --surface: #111827;
+    --surface-2: #0f172a;
+    --surface-hover: #1e293b;
+    --header-bg: rgba(11, 17, 32, 0.85);
+    --border: #1f2937;
+    --border-strong: #334155;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --primary-light: rgba(59, 130, 246, 0.16);
+    --success: #10b981;
+    --success-bg: rgba(16, 185, 129, 0.14);
+    --danger: #f87171;
+    --danger-bg: rgba(239, 68, 68, 0.14);
+    --warning: #fbbf24;
+    --warning-bg: rgba(245, 158, 11, 0.14);
+    --violet: #a78bfa;
+    --violet-bg: rgba(139, 92, 246, 0.16);
+    --verdict-forged-bg: linear-gradient(135deg, rgba(127, 29, 29, 0.45) 0%, rgba(153, 27, 27, 0.25) 100%);
+    --verdict-uncertain-bg: linear-gradient(135deg, rgba(120, 53, 15, 0.45) 0%, rgba(146, 64, 14, 0.25) 100%);
+    --verdict-auth-bg: linear-gradient(135deg, rgba(6, 78, 59, 0.45) 0%, rgba(6, 95, 70, 0.25) 100%);
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35);
+    --shadow-md: 0 6px 14px -2px rgb(0 0 0 / 0.45);
+    --shadow-lg: 0 14px 28px -6px rgb(0 0 0 / 0.55);
+    --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 20px;
+    --font-sans: 'Inter', sans-serif; --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  /* ---- LIGHT THEME (Refined High-Contrast) ---- */
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --bg-grid: rgba(15, 23, 42, 0.045);
+    --hero-glow: radial-gradient(600px circle at 50% 0%, rgba(124, 58, 237, 0.10), rgba(30, 64, 175, 0.05) 45%, transparent 75%);
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --surface-hover: #f1f5f9;
+    --header-bg: rgba(255, 255, 255, 0.9);
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-light: #dbeafe;
+    --success: #059669;
+    --success-bg: #d1fae5;
+    --danger: #dc2626;
+    --danger-bg: #fee2e2;
+    --warning: #d97706;
+    --warning-bg: #fef3c7;
+    --violet: #7c3aed;
+    --violet-bg: #ede9fe;
+    --verdict-forged-bg: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+    --verdict-uncertain-bg: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    --verdict-auth-bg: linear-gradient(135deg, #f0fdf4 0%, #d1fae5 100%);
+    --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.06);
+    --shadow-md: 0 4px 10px -1px rgb(15 23 42 / 0.08);
+    --shadow-lg: 0 10px 20px -3px rgb(15 23 42 / 0.10);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg);
+    background-image: var(--hero-glow), radial-gradient(var(--bg-grid) 1px, transparent 1px);
+    background-size: 100% 420px, 22px 22px;
+    background-repeat: no-repeat, repeat;
+    color: var(--text-primary);
+    min-height: 100vh;
+    line-height: 1.6;
+    font-size: 15px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; }
+  img { max-width: 100%; display: block; }
+  a { color: var(--primary); text-decoration: none; }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  header {
+    background: var(--header-bg);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 0;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .header-inner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-mark {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: white; box-shadow: var(--shadow-sm);
+  }
+  .logo-name { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text-primary); }
+
+  /* Live Engine Status Pill */
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 0.72rem; font-weight: 600; font-family: var(--font-mono);
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); }
+  .status-pill.ready .status-dot { background: var(--success); box-shadow: 0 0 8px var(--success); }
+  .status-pill.offline .status-dot { background: var(--danger); }
+
+  .nav-links { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nav-btn {
+    font-size: 0.83rem; font-weight: 600; padding: 6px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary);
+    transition: all 0.15s;
+  }
+  .nav-btn.active { background: var(--primary); color: #ffffff; border-color: var(--primary); }
+  .nav-btn:hover:not(.active) { background: var(--surface-hover); color: var(--text-primary); border-color: var(--border-strong); }
+  .theme-btn {
+    font-size: 0.82rem; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-primary);
+    display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+  }
+  .theme-btn:hover { background: var(--surface-hover); }
+
+  main { padding: 48px 0 80px; }
+  .view[hidden] { display: none !important; }
+  .hero { text-align: center; margin-bottom: 34px; }
+  .hero h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 12px; }
+  .hero h1 .highlight {
+    background: linear-gradient(135deg, var(--violet), var(--primary));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero p { font-size: 1rem; color: var(--text-secondary); max-width: 600px; margin: 0 auto; }
+
+  .dropzone {
+    max-width: 680px; margin: 0 auto; background: var(--surface);
+    border: 2px dashed var(--border-strong); border-radius: var(--radius-xl);
+    padding: 56px 32px; text-align: center; cursor: pointer;
+    transition: all 0.2s; box-shadow: var(--shadow-md);
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--violet); background: var(--surface-hover);
+    box-shadow: var(--shadow-lg); transform: translateY(-2px);
+  }
+  .dropzone-icon {
+    width: 68px; height: 68px; margin: 0 auto 20px; border-radius: 18px;
+    background: linear-gradient(135deg, var(--violet-bg), var(--primary-light));
+    border: 1px solid var(--border-strong);
+    display: flex; align-items: center; justify-content: center; font-size: 30px;
+  }
+  .dropzone-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+  .dropzone-subtitle { font-size: 0.9rem; color: var(--text-secondary); }
+
+  /* URL bar + Full Scan toggle */
+  .upload-extras { max-width: 680px; margin: 16px auto 0; display: flex; flex-direction: column; gap: 12px; }
+  .paste-hint { text-align: center; font-size: 0.78rem; color: var(--text-muted); }
+  .url-row { display: flex; gap: 8px; }
+  .url-input {
+    flex: 1; padding: 10px 14px; border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); font-family: var(--font-sans); font-size: 0.88rem;
+    background: var(--surface); color: var(--text-primary);
+  }
+  .url-input:focus { outline: none; border-color: var(--primary); }
+  .fullscan-toggle {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: 0.86rem; color: var(--text-secondary); background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 14px; cursor: pointer;
+  }
+  .fullscan-toggle input { width: 16px; height: 16px; accent-color: var(--violet); cursor: pointer; }
+
+  /* 3-Card Pipeline Strip on Landing Page */
+  .pipeline-strip {
+    max-width: 860px; margin: 40px auto 0;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+  }
+  @media (max-width: 820px) { .pipeline-strip { grid-template-columns: 1fr; } }
+  .pipe-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 18px 20px; box-shadow: var(--shadow-sm);
+  }
+  .pipe-tag {
+    display: inline-block; font-size: 0.68rem; font-weight: 700; font-family: var(--font-mono);
+    text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 8px;
+    border-radius: 4px; margin-bottom: 10px;
+  }
+  .pipe-tag.vit { background: var(--violet-bg); color: var(--violet); }
+  .pipe-tag.guard { background: var(--warning-bg); color: var(--warning); }
+  .pipe-tag.freq { background: var(--primary-light); color: var(--primary); }
+  .pipe-card h3 { font-size: 0.92rem; font-weight: 700; margin-bottom: 4px; }
+  .pipe-card p { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5; }
+
+  .processing-card {
+    max-width: 520px; margin: 40px auto; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius-xl);
+    padding: 48px 32px; text-align: center; box-shadow: var(--shadow-lg);
+  }
+  .processing-spinner {
+    width: 56px; height: 56px; margin: 0 auto 28px; border-radius: 50%;
+    border: 3px solid var(--border-strong); border-top-color: var(--violet);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .result-header {
+    display: flex; align-items: center; gap: 16px; margin-bottom: 24px;
+    padding: 16px 20px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
+  }
+  .result-thumb { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border-strong); }
+  .result-meta h3 { font-size: 0.95rem; font-weight: 600; }
+  .result-meta p { font-size: 0.78rem; color: var(--text-muted); font-family: var(--font-mono); }
+
+  .verdict-hero { border-radius: var(--radius-xl); padding: 38px 36px; text-align: center; margin-bottom: 24px; box-shadow: var(--shadow-md); }
+  .verdict-hero.forged { background: var(--verdict-forged-bg); border: 1px solid var(--danger); }
+  .verdict-hero.uncertain { background: var(--verdict-uncertain-bg); border: 1px solid var(--warning); }
+  .verdict-hero.authentic { background: var(--verdict-auth-bg); border: 1px solid var(--success); }
+  .verdict-icon {
+    width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 36px;
+    background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-md);
+  }
+  .verdict-title { font-size: 1.75rem; font-weight: 800; margin-bottom: 6px; }
+  .verdict-hero.forged .verdict-title { color: var(--danger); }
+  .verdict-hero.uncertain .verdict-title { color: var(--warning); }
+  .verdict-hero.authentic .verdict-title { color: var(--success); }
+  .verdict-subtitle { font-size: 0.92rem; color: var(--text-secondary); }
+
+  /* Full Scan Traditional Forgery Card */
+  .forgery-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px 20px; margin-bottom: 24px; }
+  .forgery-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 12px; flex-wrap: wrap; }
+  .forgery-badge { font-size: 0.74rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; font-family: var(--font-mono); }
+  .forgery-badge.forged { background: var(--danger-bg); color: var(--danger); }
+  .forgery-badge.authentic { background: var(--success-bg); color: var(--success); }
+
+  .section-label { display: flex; align-items: center; gap: 12px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 14px; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .component-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 12px; }
+  @media (max-width: 900px) { .component-grid { grid-template-columns: 1fr; } }
+
+  .component-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px 20px; transition: all 0.2s ease; box-shadow: var(--shadow-sm); }
+  .component-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+  .component-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .component-name { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+  .component-weight { font-size: 0.65rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; font-family: var(--font-mono); }
+  .component-card[data-method="spatial"] .component-weight { background: var(--violet-bg); color: var(--violet); }
+  .component-card[data-method="face"] .component-weight { background: var(--warning-bg); color: var(--warning); }
+  .component-card[data-method="frequency"] .component-weight { background: var(--primary-light); color: var(--primary); }
+
+  .component-value { font-size: 1.75rem; font-weight: 800; font-family: var(--font-mono); margin-bottom: 4px; letter-spacing: -0.02em; }
+  .component-value.flagged { color: var(--danger); }
+  .component-value.warning { color: var(--warning); }
+  .component-value.clear { color: var(--success); }
+  .component-value.neutral { color: var(--text-primary); }
+  .component-detail { font-size: 0.78rem; color: var(--text-muted); }
+
+  .fusion-note {
+    font-size: 0.78rem; color: var(--text-secondary); font-family: var(--font-mono);
+    text-align: center; margin-bottom: 24px; padding: 10px 14px;
+    background: var(--surface); border-radius: var(--radius-sm); border: 1px solid var(--border); line-height: 1.5;
+  }
+  .fusion-note strong { color: var(--primary); }
+  .fusion-note.override { border-color: var(--warning); background: var(--warning-bg); color: var(--warning); }
+  .fusion-note.override strong { color: var(--danger); }
+
+  .explanation-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px 22px; margin-bottom: 24px; }
+  .explanation-card h4 { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 12px; }
+  .explanation-card pre { font-family: var(--font-mono); font-size: 0.82rem; color: var(--text-secondary); line-height: 1.8; white-space: pre-wrap; }
+  .gps-link-row {
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
+    font-size: 0.82rem; font-family: var(--font-mono); color: var(--text-secondary);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .gps-link-row[hidden] { display: none !important; }
+  .gps-link-row a { font-weight: 600; text-decoration: underline; }
+
+  .heatmap-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 28px; box-shadow: var(--shadow-sm); }
+  .heatmap-header { padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  .heatmap-header h4 { font-size: 0.85rem; font-weight: 600; }
+  .heatmap-header p { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+  .heatmap-body { padding: 20px; background: var(--surface-2); text-align: center; }
+  .heatmap-body img { max-height: 400px; border-radius: var(--radius-sm); box-shadow: var(--shadow-md); margin: 0 auto; }
+
+  /* Interactive Before/After Slider */
+  .compare-wrap { position: relative; display: inline-block; max-width: 100%; overflow: hidden; border-radius: var(--radius-sm); box-shadow: var(--shadow-md); user-select: none; }
+  .compare-wrap img { display: block; max-height: 420px; width: auto; pointer-events: none; margin: 0; border-radius: 0; box-shadow: none; }
+  .compare-overlay { position: absolute; inset: 0; overflow: hidden; width: 50%; border-right: 2px solid #ffffff; box-shadow: 2px 0 8px rgba(0, 0, 0, 0.45); }
+  .compare-overlay img { max-width: none; height: 100%; width: auto; }
+  .compare-range { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; z-index: 5; }
+  .compare-labels { display: flex; justify-content: space-between; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); max-width: 560px; margin: 8px auto 0; }
+
+  /* Legend chips */
+  .legend-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 0.72rem; color: var(--text-secondary); }
+  .legend-chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+  .legend-red     { background: #ef4444; }
+  .legend-suspect { background: #ffd700; border: 1px solid #ca8a04; }
+  .legend-blue    { background: #0080ff; }
+  .legend-orange  { background: #f97316; }
+
+  .actions-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 32px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600; padding: 11px 22px; border-radius: var(--radius-sm); transition: all 0.15s; border: 1px solid transparent; }
+  .btn-primary { background: var(--primary); color: #ffffff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-secondary { background: var(--surface); color: var(--text-primary); border-color: var(--border-strong); }
+  .btn-secondary:hover { background: var(--surface-hover); }
+  footer { border-top: 1px solid var(--border); padding: 24px 0; text-align: center; color: var(--text-muted); font-size: 0.78rem; background: var(--surface); }
+
+  /* ---- C2PA Content Credentials & Duplicate Match Cards ---- */
+  .provenance-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .provenance-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; margin-bottom: 8px;
+  }
+  .provenance-title {
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--text-muted);
+  }
+  .c2pa-badge {
+    font-size: 0.72rem; font-weight: 700; font-family: var(--font-mono);
+    padding: 3px 10px; border-radius: 999px; border: 1px solid transparent;
+  }
+  .c2pa-badge.verified { background: var(--success-bg); color: var(--success); border-color: var(--success); }
+  .c2pa-badge.tampered, .c2pa-badge.ai-declared { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+  .c2pa-badge.warning { background: var(--warning-bg); color: var(--warning); border-color: var(--warning); }
+  .c2pa-badge.neutral { background: var(--surface-2); color: var(--text-secondary); border-color: var(--border-strong); }
+  .provenance-meta {
+    font-size: 0.8rem; font-family: var(--font-mono); color: var(--text-secondary);
+    line-height: 1.7; white-space: pre-wrap; word-break: break-word;
+  }
+  .dup-alert {
+    border-color: var(--warning); background: var(--warning-bg);
+  }
+  .dup-alert .provenance-title { color: var(--warning); }
+
+  /* Always print on clean white paper regardless of Dark Mode */
+  @media print {
+    :root, [data-theme="dark"], [data-theme="light"] {
+      --bg: #ffffff; --surface: #ffffff; --surface-2: #ffffff;
+      --border: #cbd5e1; --text-primary: #0f172a; --text-secondary: #334155; --text-muted: #64748b;
+    }
+    header, footer, .actions-row, .compare-range, .compare-labels, .upload-extras, .pipeline-strip { display: none !important; }
+    body { background: #ffffff !important; background-image: none !important; color: #0f172a !important; }
+    main { padding: 0 !important; }
+    .verdict-hero, .component-card, .explanation-card, .heatmap-card, .forgery-card, .provenance-card {
+      break-inside: avoid; box-shadow: none !important;
+    }
+    .compare-overlay { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container header-inner">
+    <div class="logo">
+      <div class="logo-mark">🤖</div>
+      <span class="logo-name">ForensIQ</span>
+    </div>
+    <div class="status-pill" id="engineStatus">
+      <span class="status-dot"></span>
+      <span id="engineStatusText">Checking engine…</span>
+    </div>
+    <div class="nav-links">
+      <a href="http://localhost:5000/" class="nav-btn">Traditional Forgery</a>
+      <a href="http://localhost:5000/ai.html" class="nav-btn active">AI Generation</a>
+      <button class="theme-btn" id="themeToggle" type="button" title="Switch theme">☀️ Light</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- UPLOAD VIEW -->
+  <section class="view" id="viewUpload">
+    <div class="hero">
+      <h1>Detect <span class="highlight">AI-Generated</span> Images</h1>
+      <p>Dual-branch forensic pipeline combining Ateeqq ViT, SCRFD-2.5GF person analysis, gated camera EXIF priors, and relative smooth-patch frequency heuristics.</p>
+    </div>
+
+    <div class="dropzone" id="dropzone" tabindex="0" role="button">
+      <input type="file" id="fileInput" accept="image/*" hidden>
+      <div class="dropzone-icon">🤖</div>
+      <div class="dropzone-title">Drop an image here to inspect</div>
+      <div class="dropzone-subtitle">or click to browse · JPG, PNG, WebP (up to 25 MB)</div>
+    </div>
+
+    <div class="upload-extras">
+      <div class="paste-hint">Tip: Press <strong>Ctrl + V</strong> anywhere on this page to paste a screenshot or copied image.</div>
+      <div class="url-row">
+        <input type="url" id="imageUrlInput" class="url-input" placeholder="Or paste an image URL (https://...)">
+        <button class="btn btn-secondary" id="loadUrlBtn" type="button">Analyze URL</button>
+      </div>
+      <label class="fullscan-toggle">
+        <input type="checkbox" id="fullScanCheckbox">
+        <span><strong>Full Scan Mode:</strong> Also run Traditional Forgery check (ELA + SIFT + CNN) in parallel</span>
+      </label>
+    </div>
+
+    <!-- 3-Card Pipeline Overview -->
+    <div class="pipeline-strip">
+      <div class="pipe-card">
+        <span class="pipe-tag vit">80% Weight</span>
+        <h3>Global Spatial ViT</h3>
+        <p>Whole-image Ateeqq ViT classifier robust to JPEG compression and social-media re-encoding.</p>
+      </div>
+      <div class="pipe-card">
+        <span class="pipe-tag guard">Guards & Override</span>
+        <h3>SCRFD Face + EXIF Prior</h3>
+        <p>Per-person face/body override (&ge;70%) paired with gated camera EXIF &amp; low-noise guards.</p>
+      </div>
+      <div class="pipe-card">
+        <span class="pipe-tag freq">20% Weight</span>
+        <h3>Spectral &amp; Patch Forensics</h3>
+        <p>10&times;10 relative smooth-patch anomaly grid, Noise Residual map, and 2D FFT spectrum.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROCESSING VIEW -->
+  <section class="view" id="viewProcessing" hidden>
+    <div class="processing-card">
+      <div class="processing-spinner"></div>
+      <h2>Analyzing dual-branch signals…</h2>
+      <p style="color: var(--text-secondary); margin-top: 6px;">Running global ViT, SCRFD person check, EXIF prior, and frequency heuristics</p>
+    </div>
+  </section>
+
+  <!-- RESULTS VIEW -->
+  <section class="view" id="viewResults" hidden>
+    <div class="result-header">
+      <img id="resultThumb" class="result-thumb" alt="Analyzed image">
+      <div class="result-meta">
+        <h3 id="resultFilename">image.jpg</h3>
+        <p id="resultMeta">—</p>
+      </div>
+    </div>
+
+    <div class="verdict-hero" id="verdictHero">
+      <div class="verdict-icon" id="verdictIcon">?</div>
+      <div class="verdict-title" id="verdictTitle">Analyzing</div>
+      <div class="verdict-subtitle" id="verdictSubtitle">—</div>
+    </div>
+
+    <!-- Duplicate / Prior Scan Alert (SQLite + pHash) -->
+    <div class="provenance-card dup-alert" id="duplicateAlertCard" hidden>
+      <div class="provenance-head">
+        <span class="provenance-title">Previous Scan Match (SQLite + pHash)</span>
+        <span class="c2pa-badge warning" id="duplicateMatchBadge">—</span>
+      </div>
+      <div class="provenance-meta" id="duplicateMatchText">—</div>
+    </div>
+
+    <!-- C2PA Content Credentials Card -->
+    <div class="provenance-card" id="c2paCard" hidden>
+      <div class="provenance-head">
+        <span class="provenance-title">C2PA Content Credentials</span>
+        <span class="c2pa-badge neutral" id="c2paBadge">—</span>
+      </div>
+      <div class="provenance-meta" id="c2paText">—</div>
+    </div>
+
+    <!-- Optional Full Scan Traditional Forgery Card -->
+    <div class="forgery-card" id="fullScanCard" hidden>
+      <div class="forgery-card-head">
+        <span class="component-name">Traditional Forgery Scan (ELA + SIFT + CNN)</span>
+        <span class="forgery-badge" id="fullScanBadge">—</span>
+      </div>
+      <div class="component-detail" id="fullScanSummary">—</div>
+    </div>
+
+    <!-- Dual-Branch Breakdown — 3 cards -->
+    <div class="section-label">Dual-Branch Analysis</div>
+    <div class="component-grid">
+      <div class="component-card" data-method="spatial">
+        <div class="component-header">
+          <span class="component-name">Global ViT</span>
+          <span class="component-weight">80% base</span>
+        </div>
+        <div class="component-value neutral" id="spatialValue">—</div>
+        <div class="component-detail" id="spatialDetail">Whole-image ViT</div>
+      </div>
+      <div class="component-card" data-method="face">
+        <div class="component-header">
+          <span class="component-name">Face / Person</span>
+          <span class="component-weight">override</span>
+        </div>
+        <div class="component-value neutral" id="faceSpatialValue">—</div>
+        <div class="component-detail" id="faceSpatialDetail">SCRFD + Ateeqq face+body</div>
+      </div>
+      <div class="component-card" data-method="frequency">
+        <div class="component-header">
+          <span class="component-name">Frequency</span>
+          <span class="component-weight" id="frequencyWeight">20%</span>
+        </div>
+        <div class="component-value neutral" id="frequencyValue">—</div>
+        <div class="component-detail" id="frequencyDetail">Rel. smooth-patch grid</div>
+      </div>
+    </div>
+    <div class="fusion-note" id="fusionNote">—</div>
+
+    <div class="explanation-card">
+      <h4>Detailed Report</h4>
+      <pre id="reportText">—</pre>
+      <div class="gps-link-row" id="gpsLinkRow" hidden>
+        <span>📍 <strong>Embedded GPS:</strong> <span id="gpsCoordsText"></span></span>
+        <a id="gpsMapLink" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a>
+      </div>
+    </div>
+
+    <!-- Image Metadata (EXIF) Card -->
+    <div class="explanation-card" id="exifCard" hidden>
+      <h4>Image Metadata (EXIF)</h4>
+      <pre id="exifText"></pre>
+    </div>
+
+    <!-- Localized AI Anomaly Map — Interactive Before/After Slider -->
+    <div class="heatmap-card" id="aiMapCard" hidden>
+      <div class="heatmap-header">
+        <h4>Localized AI Anomaly Map</h4>
+        <div class="legend-row">
+          <span class="legend-chip"><span class="legend-dot legend-red"></span>Red box = AI / Deepfake face</span>
+          <span class="legend-chip"><span class="legend-dot legend-suspect"></span>Yellow box = Suspect face</span>
+          <span class="legend-chip"><span class="legend-dot legend-blue"></span>Blue box = Real face</span>
+          <span class="legend-chip"><span class="legend-dot legend-orange"></span>Orange grid = smooth patch anomaly</span>
+        </div>
+      </div>
+      <div class="heatmap-body">
+        <div class="compare-wrap" id="aiCompareWrap">
+          <img id="aiMapImage" alt="AI Anomaly Map">
+          <div class="compare-overlay" id="aiCompareOverlay">
+            <img id="aiOrigImage" alt="Original Image">
+          </div>
+          <input type="range" min="0" max="100" value="50" class="compare-range" id="aiCompareRange" aria-label="Compare original and AI anomaly map">
+        </div>
+        <div class="compare-labels"><span>◀ Original</span><span>Drag slider</span><span>AI Anomaly Map ▶</span></div>
+      </div>
+    </div>
+
+    <!-- Noise Residual Map — Interactive Before/After Slider -->
+    <div class="heatmap-card" id="noiseMapCard" hidden>
+      <div class="heatmap-header">
+        <h4>Noise Residual Map (Physical vs AI)</h4>
+        <p>Highlights local high-frequency sensor grain vs. overly smooth regions.</p>
+      </div>
+      <div class="heatmap-body">
+        <div class="compare-wrap" id="noiseCompareWrap">
+          <img id="noiseMapImage" alt="Noise Residual Map">
+          <div class="compare-overlay" id="noiseCompareOverlay">
+            <img id="noiseOrigImage" alt="Original Image">
+          </div>
+          <input type="range" min="0" max="100" value="50" class="compare-range" id="noiseCompareRange" aria-label="Compare original and noise residual map">
+        </div>
+        <div class="compare-labels"><span>◀ Original</span><span>Drag slider</span><span>Noise Residual Map ▶</span></div>
+      </div>
+    </div>
+
+    <!-- FFT Spectral Map -->
+    <div class="heatmap-card" id="fftCard" hidden>
+      <div class="heatmap-header">
+        <h4>FFT Spectral Map</h4>
+        <p>Log-magnitude 2D FFT of the noise residual for inspecting periodic artifacts.</p>
+      </div>
+      <div class="heatmap-body">
+        <img id="fftMapImage" alt="FFT Spectral Map">
+      </div>
+    </div>
+
+    <div class="actions-row">
+      <button class="btn btn-secondary" type="button" onclick="exportAiJson()">⬇ Export JSON</button>
+      <button class="btn btn-secondary" type="button" onclick="window.print()">🖨 Save PDF Report</button>
+      <button class="btn btn-primary" type="button" onclick="resetToUpload()">↑ Analyze Another Image</button>
+    </div>
+  </section>
+
+  <!-- ERROR VIEW -->
+  <section class="view" id="viewError" hidden>
+    <div class="explanation-card" style="text-align: center; margin-top: 40px;">
+      <h4 style="color: var(--danger);">Detection Failed</h4>
+      <p id="errorMessage" style="margin-bottom: 16px;">Something went wrong.</p>
+      <button class="btn btn-secondary" onclick="resetToUpload()">Try Again</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="container">
+    <div>ForensIQ — AI Generation Detector (SCRFD + Ateeqq ViT + EXIF Prior + Relative Patch Frequency, 0.80 / 0.20)</div>
+  </div>
+</footer>
+
+<script>
+  const API_BASE = 'http://localhost:5000';
+  const GLOBAL_THRESHOLD = 0.45;
+  const UNCERTAIN_THRESHOLD = 0.30;
+  const FACE_SUSPECT_THRESHOLD = 0.50;
+  const LEGACY_NOISE_THRESHOLD = 25.0;
+
+  let currentFile = null;
+  let currentFileInfo = { width: 0, height: 0, size: 0 };
+  let lastAiPayload = null;
+  let lastForgeryPayload = null;
+
+  // ---- Theme Switcher (Dark / Light, persisted) ----
+  const themeToggleBtn = document.getElementById('themeToggle');
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeToggleBtn.textContent = theme === 'dark' ? '☀️ Light' : '🌙 Dark';
+    try { localStorage.setItem('forensiq_theme', theme); } catch {}
+  }
+  const savedTheme = (() => { try { return localStorage.getItem('forensiq_theme'); } catch { return null; } })();
+  applyTheme(savedTheme === 'light' ? 'light' : 'dark');
+  themeToggleBtn.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+
+  // ---- Live Engine Health Check ----
+  async function checkEngineHealth() {
+    const pill = document.getElementById('engineStatus');
+    const txt = document.getElementById('engineStatusText');
+    try {
+      const res = await fetch(`${API_BASE}/health`);
+      if (!res.ok) throw new Error();
+      const h = await res.json();
+      const ai = h?.detectors?.ai_detector || {};
+      pill.className = 'status-pill ready';
+      txt.textContent = `Engine Ready · ${ai.face_detector || 'ViT'}`;
+    } catch {
+      pill.className = 'status-pill offline';
+      txt.textContent = 'API Offline (start app.py)';
+    }
+  }
+  checkEngineHealth();
+
+  const els = {
+    dropzone: document.getElementById('dropzone'),
+    fileInput: document.getElementById('fileInput'),
+    viewUpload: document.getElementById('viewUpload'),
+    viewProcessing: document.getElementById('viewProcessing'),
+    viewResults: document.getElementById('viewResults'),
+    viewError: document.getElementById('viewError'),
+  };
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function showView(id) {
+    ['viewUpload', 'viewProcessing', 'viewResults', 'viewError'].forEach(v => {
+      els[v].hidden = v !== id;
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetToUpload() {
+    currentFile = null;
+    currentFileInfo = {};
+    lastAiPayload = null;
+    lastForgeryPayload = null;
+    document.getElementById('fullScanCard').hidden = true;
+    document.getElementById('duplicateAlertCard').hidden = true;
+    document.getElementById('duplicateMatchText').textContent = '';
+    document.getElementById('c2paCard').hidden = true;
+    document.getElementById('c2paText').textContent = '';
+    document.getElementById('gpsCoordsText').textContent = '';
+    document.getElementById('gpsMapLink').removeAttribute('href');
+    document.getElementById('gpsLinkRow').hidden = true;
+    document.getElementById('exifCard').hidden = true;
+    document.getElementById('exifText').textContent = '';
+    showView('viewUpload');
+  }
+
+  function showError(msg) {
+    document.getElementById('errorMessage').textContent = msg;
+    showView('viewError');
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return showError('Please upload a valid image file.');
+    currentFile = file;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        currentFileInfo = { width: img.width, height: img.height, size: file.size, dataUrl: e.target.result };
+        analyzeImage();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  els.dropzone.addEventListener('click', () => els.fileInput.click());
+  els.dropzone.addEventListener('dragover', (e) => { e.preventDefault(); els.dropzone.classList.add('dragover'); });
+  els.dropzone.addEventListener('dragleave', () => els.dropzone.classList.remove('dragover'));
+  els.dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    els.dropzone.classList.remove('dragover');
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handleFile(file);
+  });
+  els.fileInput.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (file) handleFile(file);
+    els.fileInput.value = '';
+  });
+
+  // ---- Clipboard Paste (Ctrl + V) ----
+  window.addEventListener('paste', (e) => {
+    if (document.activeElement === document.getElementById('imageUrlInput')) return;
+    const items = e.clipboardData?.items || [];
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) { e.preventDefault(); handleFile(file); return; }
+      }
+    }
+  });
+
+  // ---- Image URL Loader ----
+  document.getElementById('loadUrlBtn').addEventListener('click', async () => {
+    const url = document.getElementById('imageUrlInput').value.trim();
+    if (!url) return showError('Please enter an image URL first.');
+    showView('viewProcessing');
+    try {
+      const res = await fetch(`${API_BASE}/fetch-image`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      const payload = await res.json();
+      if (!res.ok) throw new Error(payload.error || `HTTP ${res.status}`);
+
+      const img = new Image();
+      img.onload = () => {
+        currentFile = { name: url.split('/').pop().split('?')[0] || 'remote-image.jpg' };
+        currentFileInfo = { width: img.width, height: img.height, size: payload.size || 0, dataUrl: payload.data_url };
+        analyzeImage(payload.data_url);
+      };
+      img.src = payload.data_url;
+    } catch (err) {
+      showError('URL Load Error: ' + err.message);
+    }
+  });
+
+  // ---- Before/After Slider Sync ----
+  function bindCompareSlider(rangeId, overlayId) {
+    const range = document.getElementById(rangeId);
+    const overlay = document.getElementById(overlayId);
+    if (!range || !overlay) return;
+    range.addEventListener('input', () => { overlay.style.width = `${range.value}%`; });
+  }
+  bindCompareSlider('aiCompareRange', 'aiCompareOverlay');
+  bindCompareSlider('noiseCompareRange', 'noiseCompareOverlay');
+
+  // ---- Main Analysis ----
+  async function analyzeImage(overrideDataUrl = null) {
+    if (!currentFile && !overrideDataUrl) return;
+    showView('viewProcessing');
+
+    try {
+      const b64 = overrideDataUrl || await fileToBase64(currentFile);
+      const rawB64 = b64.includes(',') ? b64.split(',')[1] : b64;
+      const runFullScan = Boolean(document.getElementById('fullScanCheckbox')?.checked);
+
+      const aiReq = fetch(`${API_BASE}/detect-ai`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: rawB64 }),
+      });
+
+      const forgeryReq = runFullScan
+        ? fetch(`${API_BASE}/detect`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: rawB64 }),
+          })
+        : Promise.resolve(null);
+
+      const [aiRes, forgeryRes] = await Promise.all([aiReq, forgeryReq]);
+      if (!aiRes.ok) throw new Error(`HTTP ${aiRes.status}`);
+      const aiData = await aiRes.json();
+      if (!aiData || !aiData.ai_detection) {
+        throw new Error(aiData?.error || 'Invalid response from /detect-ai');
+      }
+
+      lastAiPayload = aiData;
+      lastForgeryPayload = null;
+      displayResults(aiData);
+
+      if (currentFileInfo.dataUrl) {
+        document.getElementById('aiOrigImage').src = currentFileInfo.dataUrl;
+        document.getElementById('noiseOrigImage').src = currentFileInfo.dataUrl;
+        document.getElementById('aiCompareOverlay').style.width = '50%';
+        document.getElementById('noiseCompareOverlay').style.width = '50%';
+        document.getElementById('aiCompareRange').value = 50;
+        document.getElementById('noiseCompareRange').value = 50;
+      }
+
+      const fsCard = document.getElementById('fullScanCard');
+      if (forgeryRes && forgeryRes.ok) {
+        const fData = await forgeryRes.json();
+        lastForgeryPayload = fData;
+        const badge = document.getElementById('fullScanBadge');
+        badge.textContent = `${fData.verdict} (${(fData.confidence * 100).toFixed(1)}%)`;
+        badge.className = 'forgery-badge ' + (fData.is_forged ? 'forged' : 'authentic');
+        document.getElementById('fullScanSummary').textContent =
+          `${fData.explanation || 'Completed'} · Methods: ${(fData.methods_used || []).join(', ').toUpperCase()}`;
+        fsCard.hidden = false;
+      } else {
+        fsCard.hidden = true;
+      }
+    } catch (err) {
+      showError('API Error: ' + err.message);
+    }
+  }
+
+  function getFaceStatus(f, ai) {
+    if (f.face_status === 'AI' || f.face_status === 'UNCERTAIN' || f.face_status === 'REAL') return f.face_status;
+    if (typeof f.is_flagged === 'boolean') return f.is_flagged ? 'AI' : ((f.score >= FACE_SUSPECT_THRESHOLD) ? 'UNCERTAIN' : 'REAL');
+    const isLegacy = (ai.noise_variance || 0) > LEGACY_NOISE_THRESHOLD;
+    const personThresh = isLegacy ? 0.78 : 0.70;
+    const dfThresh = isLegacy ? 0.75 : 0.65;
+    const hasPerson = (f.person_ai_score !== null && f.person_ai_score !== undefined);
+    const hasSig = (f.siglip_score !== null && f.siglip_score !== undefined);
+    if ((hasPerson && f.person_ai_score >= personThresh) || (!f.is_hard_pose && hasSig && f.siglip_score >= dfThresh) || (!hasPerson && !hasSig && f.score >= personThresh)) {
+      return 'AI';
+    }
+    return (f.score >= FACE_SUSPECT_THRESHOLD) ? 'UNCERTAIN' : 'REAL';
+  }
+
+  function formatFaceCounts(aiCount, suspectCount, realCount) {
+    const parts = [`${aiCount} AI`];
+    if (suspectCount > 0) parts.push(`${suspectCount} Suspect`);
+    parts.push(`${realCount} Real`);
+    return parts.join(' · ');
+  }
+
+  function resolveOverallVerdict(ai, aiThresh, uncThresh) {
+    const rawVerdict = String(ai.verdict || '').toUpperCase();
+    if (rawVerdict === 'AI' || rawVerdict === 'UNCERTAIN' || rawVerdict === 'REAL') return rawVerdict;
+    const conf = (typeof ai.ai_confidence === 'number') ? ai.ai_confidence : 0;
+    if (Boolean(ai.is_ai) || conf >= aiThresh) return 'AI';
+    if (conf >= uncThresh) return 'UNCERTAIN';
+    return 'REAL';
+  }
+
+  function renderDuplicateAlert(match, hashes) {
+    const card = document.getElementById('duplicateAlertCard');
+    const badge = document.getElementById('duplicateMatchBadge');
+    const text = document.getElementById('duplicateMatchText');
+    if (!card || !match) {
+      if (card) card.hidden = true;
+      return;
+    }
+    const isExact = match.match_type === 'exact_sha256';
+    badge.textContent = isExact ? 'EXACT SHA-256 MATCH' : `NEAR-DUPLICATE (dist ${match.distance})`;
+    const pct = typeof match.confidence === 'number' ? `${(match.confidence * 100).toFixed(1)}%` : '—';
+    const when = match.scanned_at ? new Date(match.scanned_at).toLocaleString() : 'unknown time';
+    text.textContent =
+      `Previously scanned as ${match.verdict} (${pct}) on ${when}\n` +
+      `Prior Request ID: ${match.request_id} · Endpoint: ${match.endpoint}` +
+      (hashes?.phash ? `\nCurrent pHash: ${hashes.phash}` : '');
+    card.hidden = false;
+  }
+
+  function renderC2paCard(c2pa) {
+    const card = document.getElementById('c2paCard');
+    const badge = document.getElementById('c2paBadge');
+    const text = document.getElementById('c2paText');
+    if (!card || !c2pa) {
+      if (card) card.hidden = true;
+      return;
+    }
+    const status = String(c2pa.status || 'not_found').toLowerCase();
+    let badgeText = status.toUpperCase().replace(/_/g, ' ');
+    let badgeClass = 'neutral';
+
+    if (c2pa.declares_ai_generated) {
+      badgeText = 'AI DECLARED IN C2PA';
+      badgeClass = 'ai-declared';
+    } else if (status === 'verified') {
+      badgeText = 'VERIFIED CREDENTIALS';
+      badgeClass = 'verified';
+    } else if (status === 'tampered') {
+      badgeText = 'TAMPERED MANIFEST';
+      badgeClass = 'tampered';
+    } else if (status === 'untrusted_signer' || status === 'validation_warning') {
+      badgeClass = 'warning';
+    }
+
+    badge.textContent = badgeText;
+    badge.className = `c2pa-badge ${badgeClass}`;
+
+    if (c2pa.has_manifest) {
+      const lines = [];
+      if (c2pa.claim_generator) lines.push(`Generator: ${c2pa.claim_generator}`);
+      if (c2pa.issuer) lines.push(`Issuer: ${c2pa.issuer}`);
+      if (c2pa.signed_at) lines.push(`Signed At: ${c2pa.signed_at}`);
+      if (c2pa.actions?.length) lines.push(`Actions: ${c2pa.actions.join(', ')}`);
+      if (c2pa.digital_source_types?.length) lines.push(`Source Types: ${c2pa.digital_source_types.join(', ')}`);
+      if (c2pa.declares_ai_generated) lines.push('⚠ Manifest explicitly declares AI-generated / synthetic media.');
+      if (c2pa.validation_codes?.length) lines.push(`Validation Codes: ${c2pa.validation_codes.join(', ')}`);
+      text.textContent = lines.join('\n') || 'C2PA manifest present.';
+    } else {
+      text.textContent = c2pa.note || 'No embedded C2PA Content Credentials found.';
+    }
+    card.hidden = false;
+  }
+
+  function displayResults(data) {
+    const ai = data.ai_detection;
+    const aiThresh = (typeof ai.ai_threshold === 'number') ? ai.ai_threshold : GLOBAL_THRESHOLD;
+    const uncThresh = (typeof ai.uncertain_threshold === 'number') ? ai.uncertain_threshold : UNCERTAIN_THRESHOLD;
+    const verdictState = resolveOverallVerdict(ai, aiThresh, uncThresh);
+    const isAI = verdictState === 'AI';
+    const isUncertain = verdictState === 'UNCERTAIN';
+
+    const hasGlobal = (ai.spatial_score !== null && ai.spatial_score !== undefined);
+    const hasSlide = (ai.slide_spatial_score !== null && ai.slide_spatial_score !== undefined);
+    const hasSpatialAvg = (ai.spatial_avg !== null && ai.spatial_avg !== undefined);
+    const hasFace = (ai.face_spatial_score !== null && ai.face_spatial_score !== undefined);
+    const freqScore = (typeof ai.frequency_score === 'number') ? ai.frequency_score : 0;
+    const faces = ai.face_scores || [];
+
+    const faceStatuses = faces.map(f => getFaceStatus(f, ai));
+    const aiFaceCount = faceStatuses.filter(s => s === 'AI').length;
+    const suspectFaceCount = faceStatuses.filter(s => s === 'UNCERTAIN').length;
+    const realFaceCount = faceStatuses.filter(s => s === 'REAL').length;
+    const countsText = formatFaceCounts(aiFaceCount, suspectFaceCount, realFaceCount);
+
+    const fusionModeText = ai.fusion_note || 'Global fusion';
+    const isFaceOverride = Boolean(ai.face_override_triggered) || /face-level override|person override/i.test(fusionModeText);
+    const isSlideOverride = /sliding-window override/i.test(fusionModeText);
+    const isOverride = isFaceOverride || isSlideOverride || /override/i.test(fusionModeText);
+    const isTrustBased = /trust-based/i.test(fusionModeText);
+
+    document.getElementById('resultThumb').src = currentFileInfo.dataUrl || '';
+    document.getElementById('resultFilename').textContent = currentFile.name;
+    const exif = data.exif || {};
+    const camTag = (exif.Make || exif.Model) ? ` · 📷 ${[exif.Make, exif.Model].filter(Boolean).join(' ')}` : '';
+    document.getElementById('resultMeta').textContent =
+      `${currentFileInfo.width}×${currentFileInfo.height} · ${(currentFileInfo.size / 1024).toFixed(1)} KB${camTag}`;
+
+    const hero = document.getElementById('verdictHero');
+    hero.className = 'verdict-hero ' + (isAI ? 'forged' : (isUncertain ? 'uncertain' : 'authentic'));
+    document.getElementById('verdictIcon').textContent = isAI ? '🤖' : (isUncertain ? '⚠️' : '📷');
+    document.getElementById('verdictTitle').textContent = isAI
+      ? 'AI Generated Image'
+      : (isUncertain ? 'Uncertain — Manual Review' : 'Natural Photograph');
+
+    const subtitleEl = document.getElementById('verdictSubtitle');
+    const suspectSuffix = suspectFaceCount > 0
+      ? ` · ${suspectFaceCount} suspect face${suspectFaceCount !== 1 ? 's' : ''}`
+      : '';
+
+    if (isFaceOverride) {
+      subtitleEl.textContent =
+        `Person/face override: ${aiFaceCount} AI face${aiFaceCount !== 1 ? 's' : ''} flagged (${(ai.ai_confidence * 100).toFixed(1)}% max)`;
+    } else if (isSlideOverride) {
+      subtitleEl.textContent =
+        `Sliding-window override: ${(ai.ai_confidence * 100).toFixed(1)}% AI confidence${suspectSuffix}`;
+    } else if (isUncertain) {
+      subtitleEl.textContent =
+        `Borderline signal (${(ai.ai_confidence * 100).toFixed(1)}% in ${(uncThresh * 100).toFixed(0)}–${(aiThresh * 100).toFixed(0)}% band)${suspectSuffix}`;
+    } else if (hasGlobal) {
+      subtitleEl.textContent =
+        `Dual-branch ensemble: ${(ai.ai_confidence * 100).toFixed(1)}% AI confidence${suspectSuffix}`;
+    } else {
+      subtitleEl.textContent = `Frequency-only mode: ${(ai.ai_confidence * 100).toFixed(1)}% AI confidence`;
+    }
+
+    const spatialVal = document.getElementById('spatialValue');
+    if (hasGlobal) {
+      spatialVal.textContent = `${(ai.spatial_score * 100).toFixed(1)}%`;
+      spatialVal.className = 'component-value ' + (
+        ai.spatial_score >= aiThresh ? 'flagged' : (ai.spatial_score >= uncThresh ? 'warning' : 'clear')
+      );
+      const baseDetail = ai.spatial_score >= aiThresh
+        ? 'AI generation detected'
+        : (ai.spatial_score >= uncThresh ? 'Borderline whole-image score' : 'Looks natural (whole image)');
+      document.getElementById('spatialDetail').textContent = hasSlide
+        ? `${baseDetail} · Slide: ${(ai.slide_spatial_score * 100).toFixed(1)}%`
+        : baseDetail;
+    } else {
+      spatialVal.textContent = 'N/A';
+      spatialVal.className = 'component-value neutral';
+      document.getElementById('spatialDetail').textContent = 'PyTorch not installed';
+    }
+
+    const faceVal = document.getElementById('faceSpatialValue');
+    if (hasFace) {
+      faceVal.textContent = `${(ai.face_spatial_score * 100).toFixed(1)}%`;
+      faceVal.className = 'component-value ' + (aiFaceCount > 0 ? 'flagged' : (suspectFaceCount > 0 ? 'warning' : 'clear'));
+      document.getElementById('faceSpatialDetail').textContent = faces.length > 0 ? countsText : 'No faces detected';
+    } else {
+      faceVal.textContent = 'N/A';
+      faceVal.className = 'component-value neutral';
+      document.getElementById('faceSpatialDetail').textContent = faces.length > 0 ? 'Face models unavailable' : 'No faces detected';
+    }
+
+    const freqVal = document.getElementById('frequencyValue');
+    freqVal.textContent = `${(freqScore * 100).toFixed(1)}%`;
+    freqVal.className = 'component-value ' + (
+      freqScore >= aiThresh ? 'flagged' : (freqScore >= uncThresh ? 'warning' : 'clear')
+    );
+    document.getElementById('frequencyWeight').textContent =
+      isOverride ? 'bypassed' : (isTrustBased ? '10%' : (hasGlobal ? '20%' : '100%'));
+    document.getElementById('frequencyDetail').textContent =
+      freqScore >= aiThresh ? 'Heuristic anomalies found' : 'No strong anomalies';
+
+    const fusionNote = document.getElementById('fusionNote');
+    const spatialTerm = hasSpatialAvg ? ai.spatial_avg : ai.spatial_score;
+    const spatialLabel = (hasSpatialAvg && hasSlide) ? 'Spatial avg' : 'Global ViT';
+
+    if (isOverride) {
+      fusionNote.className = 'fusion-note override';
+      fusionNote.innerHTML =
+        `⚠️ <strong>${escapeHtml(fusionModeText)}</strong> · Final ensemble: <strong>${(ai.ai_confidence * 100).toFixed(1)}%</strong>`;
+    } else if (hasGlobal && isTrustBased) {
+      fusionNote.className = 'fusion-note';
+      fusionNote.innerHTML =
+        `Trust-based fusion (${spatialLabel}): <strong>0.90 × ${(spatialTerm * 100).toFixed(1)}%</strong> + ` +
+        `<strong>0.10 × ${(freqScore * 100).toFixed(1)}%</strong> = <strong>${(ai.ai_confidence * 100).toFixed(1)}%</strong> (freq suppressed)`;
+    } else if (hasGlobal) {
+      fusionNote.className = 'fusion-note';
+      fusionNote.innerHTML =
+        `Fusion (${spatialLabel}): <strong>0.80 × ${(spatialTerm * 100).toFixed(1)}%</strong> + ` +
+        `<strong>0.20 × ${(freqScore * 100).toFixed(1)}%</strong> = <strong>${(ai.ai_confidence * 100).toFixed(1)}%</strong>`;
+    } else {
+      fusionNote.className = 'fusion-note';
+      fusionNote.innerHTML =
+        `Frequency-only mode (spatial branch unavailable) · Ensemble: <strong>${(ai.ai_confidence * 100).toFixed(1)}%</strong>`;
+    }
+
+    let report = '';
+    if (hasFace || hasGlobal) {
+      report += `Mode: Dual-Branch (SCRFD + Ateeqq ViT + EXIF Prior + Rel. Patch Frequency, 0.80/0.20)\n\n`;
+      if (hasGlobal) report += `Global ViT:            ${(ai.spatial_score * 100).toFixed(1)}%\n`;
+      if (hasSlide)  report += `Slide ViT (max):       ${(ai.slide_spatial_score * 100).toFixed(1)}%\n`;
+      if (hasSpatialAvg && hasSlide) report += `Spatial Average:       ${(ai.spatial_avg * 100).toFixed(1)}%\n`;
+      if (hasFace)   report += `Face / Person (max):   ${(ai.face_spatial_score * 100).toFixed(1)}%\n`;
+      report += `Frequency Heuristic:   ${(freqScore * 100).toFixed(1)}%\n`;
+      report += `Final Ensemble:        ${(ai.ai_confidence * 100).toFixed(1)}%\n`;
+      report += `Verdict Band:          ${verdictState} (REAL < ${(uncThresh * 100).toFixed(0)}%, UNCERTAIN < ${(aiThresh * 100).toFixed(0)}%)\n`;
+      report += `Fusion Mode:           ${fusionModeText}\n`;
+      if (exif && Object.keys(exif).length > 0) {
+        const exifParts = [exif.Make, exif.Model, exif.ISOSpeedRatings ? `ISO ${exif.ISOSpeedRatings}` : null, exif.ExposureTime ? `Exp ${exif.ExposureTime}` : null].filter(Boolean);
+        if (exifParts.length) report += `Camera EXIF:           ${exifParts.join(' · ')}\n`;
+        if (exif.GPSCoordinates) report += `GPS Location:          ${exif.GPSCoordinates}\n`;
+      }
+      report += `\n`;
+    } else {
+      report += `Mode: Frequency-Only (PyTorch not installed)\n\n`;
+      report += `Frequency Heuristic:   ${(freqScore * 100).toFixed(1)}%\n`;
+      report += `Ensemble:              ${(ai.ai_confidence * 100).toFixed(1)}%\n\n`;
+    }
+
+    const noiseVarStr = (typeof ai.noise_variance === 'number') ? ai.noise_variance.toFixed(2) : 'N/A';
+    const patchCount = (typeof ai.frequency_ratio === 'number') ? Math.round(ai.frequency_ratio * 100) : 0;
+    report += `Noise Variance:        ${noiseVarStr}\n`;
+    report += `Suspicious Patches:    ${patchCount} / 100\n`;
+
+    if (faces.length > 0) {
+      report += `\nPer-Face Analysis (${countsText}):\n`;
+      faces.forEach((f, i) => {
+        const [x, y, w, h] = f.bbox;
+        const status = faceStatuses[i];
+        let verdict, displayPct;
+        if (status === 'AI') {
+          verdict = f.override_tag === 'DEEPFAKE' ? '🔴 DEEPFAKE' : '🔴 AI-GENERATED';
+          const rawScore = (typeof f.override_score === 'number' && f.override_score > 0) ? f.override_score : f.score;
+          displayPct = `${(rawScore * 100).toFixed(1)}%`;
+        } else if (status === 'UNCERTAIN') {
+          verdict = '🟡 SUSPECT (borderline)';
+          displayPct = `${(f.score * 100).toFixed(1)}%`;
+        } else {
+          verdict = '🔵 REAL';
+          displayPct = `${(f.score * 100).toFixed(1)}% AI`;
+        }
+        report += `  Face ${i + 1}: ${displayPct}  ${verdict}  [bbox ${x},${y} ${w}×${h}]\n`;
+        const meta = [];
+        if (f.person_ai_score !== null && f.person_ai_score !== undefined) {
+          const sub = [];
+          if (f.face_vit_score !== null && f.face_vit_score !== undefined) sub.push(`face ${(f.face_vit_score * 100).toFixed(1)}%`);
+          if (f.body_score !== null && f.body_score !== undefined) sub.push(`body ${(f.body_score * 100).toFixed(1)}%`);
+          meta.push(`Ateeqq ${(f.person_ai_score * 100).toFixed(1)}%${sub.length ? ` (${sub.join(', ')})` : ''}`);
+        }
+        if (f.noise_ratio !== null && f.noise_ratio !== undefined) meta.push(`noise ${f.noise_ratio.toFixed(2)}x`);
+        if (f.is_hard_pose) meta.push(`hard pose${typeof f.roll_deg === 'number' ? ` ${f.roll_deg.toFixed(0)}°` : ''}`);
+        if (meta.length) report += `         ↳ ${meta.join(' · ')}\n`;
+      });
+    } else {
+      report += `\nPer-Face Analysis: No faces detected in image\n`;
+    }
+
+    report += `\nAnalysis: ${ai.explanation || '—'}`;
+    document.getElementById('reportText').textContent = report;
+
+    // Clickable Google Maps link if valid embedded GPS was returned
+    const gpsRow = document.getElementById('gpsLinkRow');
+    const gpsCoords = document.getElementById('gpsCoordsText');
+    const gpsLink = document.getElementById('gpsMapLink');
+    if (exif && exif.GPSCoordinates && exif.MapsLink && /^https?:\/\//i.test(exif.MapsLink)) {
+      gpsCoords.textContent = exif.GPSCoordinates;
+      gpsLink.href = exif.MapsLink;
+      gpsRow.hidden = false;
+    } else {
+      gpsCoords.textContent = '';
+      gpsLink.removeAttribute('href');
+      gpsRow.hidden = true;
+    }
+
+    // Image Metadata (EXIF) Card — matches index.html
+    const exifCard = document.getElementById('exifCard');
+    const exifText = document.getElementById('exifText');
+    if (exif && Object.keys(exif).length > 0) {
+      const exifLines = [];
+      for (const [key, value] of Object.entries(exif)) {
+        if (key === 'MapsLink' && /^https?:\/\//i.test(String(value))) {
+          exifLines.push(
+            `<strong>Location Map</strong>: <a href="${escapeHtml(value)}" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a>`
+          );
+        } else {
+          exifLines.push(`<strong>${escapeHtml(key)}</strong>: ${escapeHtml(value)}`);
+        }
+      }
+      exifText.innerHTML = exifLines.join('\n');
+      if (exif.Software && /photoshop|gimp|lightroom|paint|canva/i.test(exif.Software)) {
+        exifText.innerHTML += `\n\n<span style="color: var(--danger); font-weight: 700;">⚠ Editing software detected (${escapeHtml(exif.Software)})</span>`;
+      }
+      exifCard.hidden = false;
+    } else {
+      exifText.textContent = 'No embedded EXIF metadata found in this image (common for screenshots, messaging apps, and AI-generated exports).';
+      exifCard.hidden = false;
+    }
+
+    const aiMapCard = document.getElementById('aiMapCard');
+    if (data.ai_map_base64) {
+      document.getElementById('aiMapImage').src = `data:image/jpeg;base64,${data.ai_map_base64}`;
+      aiMapCard.hidden = false;
+    } else {
+      aiMapCard.hidden = true;
+    }
+
+    const noiseMapCard = document.getElementById('noiseMapCard');
+    if (data.noise_map_base64) {
+      document.getElementById('noiseMapImage').src = `data:image/jpeg;base64,${data.noise_map_base64}`;
+      noiseMapCard.hidden = false;
+    } else {
+      noiseMapCard.hidden = true;
+    }
+
+    const fftCard = document.getElementById('fftCard');
+    if (data.fft_map_base64) {
+      document.getElementById('fftMapImage').src = `data:image/jpeg;base64,${data.fft_map_base64}`;
+      fftCard.hidden = false;
+    } else {
+      fftCard.hidden = true;
+    }
+
+    renderDuplicateAlert(data.previous_match, data.hashes);
+    renderC2paCard(data.c2pa);
+
+    showView('viewResults');
+  }
+
+  function exportAiJson() {
+    if (!lastAiPayload) return;
+    const { fft_map_base64, ai_map_base64, noise_map_base64, ...cleanAi } = lastAiPayload;
+    const report = {
+      tool: 'ForensIQ — AI Generation Detector',
+      exported_at: new Date().toISOString(),
+      file: {
+        name: currentFile?.name || 'image',
+        width: currentFileInfo.width || null,
+        height: currentFileInfo.height || null,
+        size_bytes: currentFileInfo.size || null,
+      },
+      ai_result: cleanAi,
+      traditional_forgery_result: lastForgeryPayload
+        ? (({ heatmap_base64, sift_map_base64, ...rest }) => rest)(lastForgeryPayload)
+        : null,
+    };
+
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const base = (currentFile?.name || 'image').replace(/\.[^.]+$/, '');
+    a.href = url;
+    a.download = `forensiq_ai_${base}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+</script>
+</body>
+</html>
