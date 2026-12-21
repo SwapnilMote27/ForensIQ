@@ -1,0 +1,12 @@
+equal_dataset/
+dataset/
+raw_dataset/
+models/*.h5
+models/*.pt
+models/*.joblib
+*.db
+*.sqlite*
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/

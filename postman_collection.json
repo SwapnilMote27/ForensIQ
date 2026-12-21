@@ -1,0 +1,199 @@
+{
+  "info": {
+    "_postman_id": "forgery-detector-collection",
+    "name": "Image Forgery Detector API",
+    "description": "Complete test suite for the Image Forgery Detection API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "last_request_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health",
+        "description": "Check if API is running. Should return status: healthy"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Status is healthy', () => {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.status).to.eql('healthy');",
+              "  pm.expect(json.detectors).to.have.property('ela');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Detect - All Methods (ELA+SIFT+CNN)",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/detect",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"image\": \"{{base64_image}}\",\n  \"filename\": \"test_image.jpg\",\n  \"methods\": [\"ela\", \"sift\", \"cnn\"]\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "description": "HOW TO USE:\n1. Convert image to base64:\n   Python: import base64; b64 = base64.b64encode(open('image.jpg','rb').read()).decode()\n   Online: base64.guru/converter/encode/image\n2. Replace {{base64_image}} with your base64 string\n3. Send request\n\nEXPECTED RESPONSE:\n{\n  \"verdict\": \"FORGED\" or \"AUTHENTIC\",\n  \"confidence\": 0.87,\n  \"ensemble_score\": 0.87,\n  \"is_forged\": true,\n  \"component_scores\": { ... },\n  \"heatmap_base64\": \"...\",\n  \"processing_time_ms\": 234.5\n}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Has verdict', () => pm.expect(json).to.have.property('verdict'));",
+              "pm.test('Has confidence', () => pm.expect(json.confidence).to.be.a('number'));",
+              "pm.test('Has ensemble score', () => pm.expect(json.ensemble_score).to.be.within(0, 1));",
+              "pm.environment.set('last_request_id', json.request_id);",
+              "console.log('Verdict:', json.verdict, '| Confidence:', json.confidence);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Detect - ELA Only",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/detect",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"image\": \"{{base64_image}}\",\n  \"methods\": [\"ela\"]\n}"
+        }
+      }
+    },
+    {
+      "name": "4. Detect - SIFT Only",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/detect",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"image\": \"{{base64_image}}\",\n  \"methods\": [\"sift\"]\n}"
+        }
+      }
+    },
+    {
+      "name": "5. Get Previous Result",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/results/{{last_request_id}}",
+        "description": "Fetch a previous detection result using the request_id from test #2"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Result matches', () => {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.request_id).to.eql(pm.environment.get('last_request_id'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Error - Missing Image Field",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/detect",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"filename\": \"test.jpg\"\n}"
+        },
+        "description": "Test error handling — should return 400 with error message"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));",
+              "pm.test('Error message present', () => {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json).to.have.property('error');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Error - Invalid Method",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/detect",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"image\": \"{{base64_image}}\",\n  \"methods\": [\"invalid_method\"]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. API Stats",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/stats"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "console.log('Total requests:', json.total_requests);"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ForensIQ — Image Forgery Detector</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    /* ===================== VARIABLES ===================== */
+    :root {
+      --bg: #0a0c14;
+      --surface: #12151f;
+      --surface2: #1a1e2e;
+      --border: rgba(255,255,255,0.08);
+      --accent: #00e5ff;
+      --accent2: #ff4f7b;
+      --accent3: #a78bfa;
+      --forged: #ff4f7b;
+      --authentic: #00e5a0;
+      --text: #e8ecf5;
+      --muted: #8892aa;
+      --font-mono: 'Space Mono', monospace;
+      --font-sans: 'DM Sans', sans-serif;
+      --radius: 12px;
+      --glow-cyan: 0 0 20px rgba(0,229,255,0.25);
+      --glow-pink: 0 0 20px rgba(255,79,123,0.25);
+    }
+
+    /* ===================== RESET ===================== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ===================== BACKGROUND ===================== */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 20% 10%, rgba(0,229,255,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 30% at 80% 80%, rgba(167,139,250,0.06) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ===================== GRID OVERLAY ===================== */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ===================== LAYOUT ===================== */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ===================== HEADER ===================== */
+    header {
+      padding: 32px 0 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 48px;
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .logo-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--accent), var(--accent3));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      box-shadow: var(--glow-cyan);
+    }
+    .logo-text h1 {
+      font-family: var(--font-mono);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+    }
+    .logo-text p {
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .status-pill {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--authentic);
+      color: var(--authentic);
+      letter-spacing: 0.08em;
+    }
+
+    /* ===================== TECHNIQUE BADGES ===================== */
+    .technique-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .badge-ela  { border-color: var(--accent);  color: var(--accent);  }
+    .badge-sift { border-color: var(--accent3); color: var(--accent3); }
+    .badge-cnn  { border-color: var(--forged);  color: var(--forged);  }
+    .badge-ens  { background: linear-gradient(90deg,var(--accent),var(--accent3)); color: var(--bg); border: none; font-weight: 700; }
+
+    /* ===================== UPLOAD SECTION ===================== */
+    .upload-section {
+      margin-bottom: 36px;
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 60px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: var(--surface);
+      position: relative;
+      overflow: hidden;
+    }
+    .drop-zone::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(0,229,255,0.03), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent);
+      box-shadow: var(--glow-cyan);
+    }
+    .drop-zone:hover::before, .drop-zone.drag-over::before {
+      opacity: 1;
+    }
+    .drop-zone.drag-over {
+      border-style: solid;
+      transform: scale(1.01);
+    }
+    .upload-icon {
+      font-size: 3rem;
+      margin-bottom: 16px;
+      display: block;
+      filter: grayscale(0.3);
+    }
+    .drop-zone h3 {
+      font-size: 1.1rem;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    .drop-zone p {
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+    .drop-zone .browse-link {
+      color: var(--accent);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    #fileInput { display: none; }
+
+    /* ===================== PREVIEW ===================== */
+    .preview-section {
+      display: none;
+      margin-top: 24px;
+    }
+    .preview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 600px) { .preview-grid { grid-template-columns: 1fr; } }
+
+    .preview-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .preview-card-header {
+      padding: 10px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .preview-card img {
+      width: 100%;
+      height: 280px;
+      object-fit: contain;
+      background: #090b12;
+      display: block;
+    }
+
+    /* ===================== CONTROLS ===================== */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .method-toggles {
+      display: flex;
+      gap: 8px;
+    }
+    .toggle-btn {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .toggle-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0,229,255,0.08);
+    }
+
+    .analyze-btn {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-weight: 700;
+      padding: 12px 28px;
+      border-radius: 8px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #00b4cc);
+      color: var(--bg);
+      cursor: pointer;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transition: all 0.25s;
+      position: relative;
+      overflow: hidden;
+    }
+    .analyze-btn:hover { transform: translateY(-1px); box-shadow: var(--glow-cyan); }
+    .analyze-btn:active { transform: translateY(0); }
+    .analyze-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .analyze-btn .spinner {
+      display: none;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(10,12,20,0.3);
+      border-top-color: var(--bg);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    .analyze-btn.loading .spinner { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===================== RESULTS ===================== */
+    .results-section {
+      display: none;
+      margin-top: 40px;
+    }
+
+    .verdict-banner {
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin-bottom: 24px;
+      border: 1px solid;
+      position: relative;
+      overflow: hidden;
+    }
+    .verdict-banner::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0.06;
+    }
+    .verdict-banner.forged {
+      border-color: var(--forged);
+      background: rgba(255,79,123,0.04);
+    }
+    .verdict-banner.forged::before { background: var(--forged); }
+    .verdict-banner.authentic {
+      border-color: var(--authentic);
+      background: rgba(0,229,160,0.04);
+    }
+    .verdict-banner.authentic::before { background: var(--authentic); }
+
+    .verdict-icon { font-size: 2.5rem; flex-shrink: 0; }
+    .verdict-text h2 {
+      font-family: var(--font-mono);
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .verdict-text p { color: var(--muted); font-size: 0.9rem; }
+
+    .confidence-bar-wrap { margin-left: auto; text-align: right; min-width: 140px; }
+    .confidence-label {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+    .confidence-value {
+      font-family: var(--font-mono);
+      font-size: 2.2rem;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .confidence-bar {
+      height: 4px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .confidence-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.8s ease;
+    }
+
+    /* ===================== SCORES GRID ===================== */
+    .scores-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 600px) { .scores-grid { grid-template-columns: 1fr; } }
+
+    .score-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s;
+    }
+    .score-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2px;
+    }
+    .score-card.ela::after    { background: var(--accent);  }
+    .score-card.sift::after   { background: var(--accent3); }
+    .score-card.cnn::after    { background: var(--forged);  }
+
+    .score-card-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 8px;
+    }
+    .score-card-value {
+      font-family: var(--font-mono);
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .score-card-detail { font-size: 0.78rem; color: var(--muted); }
+    .score-indicator {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .indicator-forged { background: var(--forged); box-shadow: 0 0 6px var(--forged); }
+    .indicator-authentic { background: var(--authentic); box-shadow: 0 0 6px var(--authentic); }
+
+    /* ===================== EXPLANATION ===================== */
+    .explanation-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 24px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.9;
+      white-space: pre-wrap;
+    }
+    .explanation-box strong {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* ===================== HEATMAP ===================== */
+    .heatmap-section { margin-bottom: 40px; }
+    .section-title {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ===================== ERROR ===================== */
+    .error-box {
+      background: rgba(255,79,123,0.07);
+      border: 1px solid var(--forged);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      color: var(--forged);
+      font-size: 0.875rem;
+      display: none;
+      margin-top: 16px;
+    }
+
+    /* ===================== FOOTER ===================== */
+    footer {
+      margin-top: 80px;
+      padding: 24px 0;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+    }
+
+    /* ===================== ANIMATIONS ===================== */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.4s ease forwards; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+    .pulse { animation: pulse 2s ease infinite; }
+  </style>
+</head>
+<body>
+
+<!-- ===================== HEADER ===================== -->
+<header>
+  <div class="container">
+    <div class="header-inner">
+      <div class="logo-icon">🔬</div>
+      <div class="logo-text">
+        <h1>ForensIQ</h1>
+        <p>Image Forgery Detection System</p>
+      </div>
+      <span class="status-pill pulse">ONLINE</span>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ===================== TECHNIQUE BADGES ===================== -->
+  <div class="technique-row">
+    <span class="badge badge-ela">Error Level Analysis</span>
+    <span class="badge badge-sift">SIFT Copy-Move</span>
+    <span class="badge badge-cnn">ResNet50 + VGG16</span>
+    <span class="badge badge-ens">Weighted Ensemble</span>
+  </div>
+
+  <!-- ===================== UPLOAD ===================== -->
+  <div class="upload-section">
+    <div class="section-title">Upload Image</div>
+
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept="image/*">
+      <span class="upload-icon">📁</span>
+      <h3>Drop your image here</h3>
+      <p>or <span class="browse-link" onclick="document.getElementById('fileInput').click()">browse to upload</span></p>
+      <p style="margin-top:8px;font-size:0.75rem;color:var(--muted)">
+        Supports JPEG, PNG, BMP, TIFF · Max 10 MB
+      </p>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+
+    <!-- Preview -->
+    <div class="preview-section" id="previewSection">
+      <div class="preview-grid">
+        <div class="preview-card">
+          <div class="preview-card-header">Original Image</div>
+          <img id="previewImg" src="" alt="Preview">
+        </div>
+        <div class="preview-card" id="heatmapCard" style="display:none;">
+          <div class="preview-card-header">ELA Heatmap</div>
+          <img id="heatmapImg" src="" alt="ELA Heatmap">
+        </div>
+      </div>
+
+      <!-- Method Toggles + Analyze Button -->
+      <div class="controls">
+        <div class="method-toggles">
+          <button class="toggle-btn active" data-method="ela">ELA</button>
+          <button class="toggle-btn active" data-method="sift">SIFT</button>
+          <button class="toggle-btn active" data-method="cnn">CNN</button>
+        </div>
+        <button class="analyze-btn" id="analyzeBtn" onclick="analyzeImage()">
+          <span class="spinner"></span>
+          Analyze Image
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== RESULTS ===================== -->
+  <div class="results-section fade-up" id="resultsSection">
+
+    <!-- Verdict Banner -->
+    <div id="verdictBanner" class="verdict-banner">
+      <div class="verdict-icon" id="verdictIcon">🔍</div>
+      <div class="verdict-text">
+        <h2 id="verdictText">Analyzing...</h2>
+        <p id="verdictSub">Running ensemble detection</p>
+      </div>
+      <div class="confidence-bar-wrap">
+        <div class="confidence-label">Confidence</div>
+        <div class="confidence-value" id="confidenceValue">—</div>
+        <div class="confidence-bar">
+          <div class="confidence-fill" id="confidenceFill" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Component Scores -->
+    <div class="section-title">Component Analysis</div>
+    <div class="scores-grid">
+      <div class="score-card ela">
+        <div class="score-card-label">Error Level Analysis</div>
+        <div class="score-card-value" id="elaValue">—</div>
+        <div class="score-card-detail" id="elaDetail">Compression artifact score</div>
+      </div>
+      <div class="score-card sift">
+        <div class="score-card-label">SIFT Copy-Move</div>
+        <div class="score-card-value" id="siftValue">—</div>
+        <div class="score-card-detail" id="siftDetail">RANSAC inlier matches</div>
+      </div>
+      <div class="score-card cnn">
+        <div class="score-card-label">Deep Learning (CNN)</div>
+        <div class="score-card-value" id="cnnValue">—</div>
+        <div class="score-card-detail" id="cnnDetail">ResNet50+VGG16 probability</div>
+      </div>
+    </div>
+
+    <!-- Explanation -->
+    <div class="section-title">Detection Report</div>
+    <div class="explanation-box" id="explanationBox">Waiting for analysis...</div>
+
+    <!-- Heatmap -->
+    <div class="heatmap-section" id="heatmapSection" style="display:none;">
+      <div class="section-title">ELA Heatmap</div>
+      <div class="preview-card">
+        <div class="preview-card-header">Error Level Analysis — Bright regions indicate potential tampering</div>
+        <img id="resultHeatmap" src="" style="max-height:400px;object-fit:contain;">
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ===================== FOOTER ===================== -->
+<footer>
+  <div class="container">
+    ForensIQ · ELA + SIFT + CNN Ensemble · Image Forgery Detection
+  </div>
+</footer>
+
+<!-- ===================== JAVASCRIPT ===================== -->
+<script>
+  const API_BASE = 'http://localhost:5000';
+  let uploadedFile = null;
+  let activeMethods = new Set(['ela', 'sift', 'cnn']);
+
+  /* ── Drag & Drop ── */
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  /* ── File Handler ── */
+  function handleFile(file) {
+    const maxMB = 10;
+    if (file.size > maxMB * 1024 * 1024) {
+      showError(`File too large: ${(file.size/1024/1024).toFixed(1)} MB (max ${maxMB} MB)`);
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      showError('Please upload an image file (JPEG, PNG, BMP, etc.)');
+      return;
+    }
+
+    uploadedFile = file;
+    hideError();
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById('previewImg').src = e.target.result;
+      document.getElementById('previewSection').style.display = 'block';
+      document.getElementById('resultsSection').style.display = 'none';
+      document.getElementById('heatmapCard').style.display = 'none';
+
+      // Update drop zone
+      dropZone.querySelector('h3').textContent = `📎 ${file.name}`;
+      dropZone.querySelector('p').textContent =
+        `${(file.size / 1024).toFixed(1)} KB · ${file.type}`;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ── Method Toggles ── */
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const method = btn.dataset.method;
+      if (activeMethods.has(method)) {
+        if (activeMethods.size > 1) {
+          activeMethods.delete(method);
+          btn.classList.remove('active');
+        }
+      } else {
+        activeMethods.add(method);
+        btn.classList.add('active');
+      }
+    });
+  });
+
+  /* ── Main Analysis ── */
+  async function analyzeImage() {
+    if (!uploadedFile) { showError('Please upload an image first'); return; }
+
+    const btn = document.getElementById('analyzeBtn');
+    btn.classList.add('loading');
+    btn.disabled = true;
+    btn.querySelector('.spinner').style.display = 'inline-block';
+    const btnText = btn.lastChild;
+    btnText.textContent = ' Analyzing...';
+
+    hideError();
+
+    try {
+      const b64 = await fileToBase64(uploadedFile);
+      const payload = {
+        image: b64,
+        filename: uploadedFile.name,
+        methods: [...activeMethods],
+      };
+
+      const response = await fetch(`${API_BASE}/detect`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err.error || `HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      displayResults(data);
+
+    } catch (err) {
+      // Demo mode if API unavailable
+      if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError')) {
+        displayDemoResults();
+      } else {
+        showError(`Detection failed: ${err.message}`);
+      }
+    } finally {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+      btnText.textContent = ' Analyze Image';
+    }
+  }
+
+  /* ── Display Results ── */
+  function displayResults(data) {
+    const section = document.getElementById('resultsSection');
+    section.style.display = 'block';
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // Verdict banner
+    const banner = document.getElementById('verdictBanner');
+    const isForged = data.is_forged;
+    banner.className = `verdict-banner ${isForged ? 'forged' : 'authentic'} fade-up`;
+    document.getElementById('verdictIcon').textContent = isForged ? '⚠️' : '✅';
+    document.getElementById('verdictText').textContent =
+      isForged ? '⚠ IMAGE APPEARS FORGED' : '✓ IMAGE APPEARS AUTHENTIC';
+    document.getElementById('verdictSub').textContent =
+      `Ensemble score: ${data.ensemble_score?.toFixed(4) ?? '—'} · ` +
+      `Processing time: ${data.processing_time_ms?.toFixed(1) ?? '—'} ms`;
+
+    // Confidence
+    const conf = Math.round((data.confidence ?? 0) * 100);
+    document.getElementById('confidenceValue').textContent = `${conf}%`;
+    document.getElementById('confidenceValue').style.color =
+      isForged ? 'var(--forged)' : 'var(--authentic)';
+    document.getElementById('confidenceFill').style.width = `${conf}%`;
+    document.getElementById('confidenceFill').style.background =
+      isForged ? 'var(--forged)' : 'var(--authentic)';
+
+    // Component scores
+    const cs = data.component_scores ?? {};
+    setScoreCard('ela', cs.ela, 'Raw ELA score', v => `${(v*100).toFixed(1)}%`);
+    setScoreCard('sift', cs.sift, 'RANSAC inlier matches', v => `${v} inliers`);
+    setScoreCard('cnn', cs.cnn, 'Deep learning probability', v => `${(v*100).toFixed(1)}%`);
+
+    // Explanation
+    const expBox = document.getElementById('explanationBox');
+    expBox.textContent = data.explanation ?? 'No explanation available.';
+
+    // Heatmap
+    if (data.heatmap_base64) {
+      document.getElementById('resultHeatmap').src =
+        `data:image/jpeg;base64,${data.heatmap_base64}`;
+      document.getElementById('heatmapSection').style.display = 'block';
+
+      // Show in preview grid too
+      document.getElementById('heatmapImg').src =
+        `data:image/jpeg;base64,${data.heatmap_base64}`;
+      document.getElementById('heatmapCard').style.display = 'block';
+    }
+  }
+
+  function setScoreCard(id, scoreData, defaultDetail, formatter) {
+    const valueEl = document.getElementById(`${id}Value`);
+    const detailEl = document.getElementById(`${id}Detail`);
+
+    if (!scoreData || scoreData.error) {
+      valueEl.textContent = 'N/A';
+      detailEl.textContent = scoreData?.error ?? 'Not run';
+      return;
+    }
+
+    const raw = scoreData.raw ?? 0;
+    const norm = scoreData.normalized ?? 0;
+    const isF = norm > 0.5;
+
+    valueEl.innerHTML =
+      `<span class="score-indicator ${isF ? 'indicator-forged' : 'indicator-authentic'}"></span>` +
+      formatter(raw);
+    valueEl.style.color = isF ? 'var(--forged)' : 'var(--authentic)';
+    detailEl.textContent = `Normalized: ${(norm*100).toFixed(1)}% · ${isF ? 'SUSPICIOUS' : 'Normal'}`;
+  }
+
+  /* ── Demo Results (when API is offline) ── */
+  function displayDemoResults() {
+    const demo = {
+      is_forged: true,
+      confidence: 0.83,
+      ensemble_score: 0.83,
+      processing_time_ms: 187.4,
+      component_scores: {
+        ela:  { raw: 0.22, normalized: 0.71 },
+        sift: { raw: 14,   normalized: 0.63 },
+        cnn:  { raw: 0.91, normalized: 0.91 },
+      },
+      explanation:
+        `ELA: high compression inconsistency (71.00%)\n` +
+        `SIFT: detected copy-move pattern (14 inliers)\n` +
+        `CNN: 91.00% forgery probability\n\n` +
+        `VERDICT: ⚠ IMAGE IS LIKELY FORGED (score=0.830)\n\n` +
+        `[DEMO MODE: API offline — showing sample output]`,
+      heatmap_base64: null,
+    };
+    displayResults(demo);
+    showError('⚠ API server not reachable — showing demo output. Start the Flask server with: python api/app.py');
+  }
+
+  /* ── Helpers ── */
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('errorBox');
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+  function hideError() {
+    document.getElementById('errorBox').style.display = 'none';
+  }
+</script>
+
+</body>
+</html>

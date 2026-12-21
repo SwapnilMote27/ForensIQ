@@ -1,0 +1,17 @@
+﻿venv/
+venv_old/
+new_venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+.github/
+*.db
+*.sqlite*
+dataset/
+raw_dataset/
+equal_dataset/
+notebooks/
+plots/
+results/
+.gradio/
