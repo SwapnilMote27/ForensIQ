@@ -1,17 +1,41 @@
+@'
+# Virtual environments & Python caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Datasets
 equal_dataset/
-dataset/
+balanced_dataset/
 raw_dataset/
-models/*.h5
-models/*.pt
-models/*.joblib
+dataset/
+
+# Trained model weights & binaries
+models/
+*.h5
+*.pt
+*.pth
+*.onnx
+*.joblib
+*.pkl
+
+# Runtime DB, outputs, plots & notebooks
 *.db
 *.sqlite*
-__pycache__/
-*.pyc
-.pytest_cache/
-venv/balanced_dataset/
 plots/
 results/
 notebooks/
 .gradio/
-forensiq.db
+
+# Local archive & scratch files
+_archive/
+.md
+Theory.txt
+
+# Environment & OS clutter
+.env
+.DS_Store
+Thumbs.db
+'@ | Set-Content -Path .gitignore -Encoding ascii
