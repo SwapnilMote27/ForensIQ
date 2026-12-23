@@ -1,0 +1,24 @@
+# Web server (Flask + production WSGI)
+flask
+flask-cors
+gunicorn
+
+# Core ML / Vision (torch CPU is installed separately in Dockerfile.vercel)
+tensorflow-cpu
+transformers
+insightface
+onnxruntime
+opencv-python-headless
+pillow
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+seaborn
+
+# Forensics, hashing & metadata
+imagehash
+exifread
+piexif
+c2pa-python

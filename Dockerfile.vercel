@@ -1,0 +1,30 @@
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    MPLBACKEND=Agg \
+    HF_HOME=/tmp/huggingface \
+    INSIGHTFACE_HOME=/tmp/insightface
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
+    libglib2.0-0 \
+    libgomp1 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Install CPU-only PyTorch first to avoid pulling large CUDA wheels
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+
+COPY requirements.vercel.txt .
+RUN pip install --no-cache-dir -r requirements.vercel.txt
+
+COPY . .
+
+EXPOSE 80
+
+# Single worker keeps model weights from duplicating inside Vercel Hobby's 2 GB RAM limit
+CMD ["gunicorn", "--bind", "0.0.0.0:80", "--workers", "1", "--timeout", "300", "api.app:app"]

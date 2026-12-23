@@ -31,6 +31,7 @@ import base64
 import socket
 import logging
 import tempfile
+import threading
 import ipaddress
 import urllib.error
 import urllib.parse
@@ -74,16 +75,6 @@ from src.sift import SIFTCopyMoveDetector
 from src.ensemble import ForgeryEnsemble
 from src.database import ScanDatabase, HAS_IMAGEHASH, compute_phash, compute_sha256
 
-# ─── AI Detector: try dual-branch (v2), fall back to frequency-only (v1) ───
-AI_DETECTOR_VERSION = "unknown"
-try:
-    from src.ai_detector_v2 import AIImageDetector
-    AI_DETECTOR_VERSION = "v2-dual-branch"
-except ImportError as e:
-    print(f"[API] WARNING: Could not import ai_detector_v2 ({e}); falling back to v1")
-    from src.ai_detector import AIImageDetector
-    AI_DETECTOR_VERSION = "v1-frequency-only"
-
 # ------------------------------------------------------------------
 # App Configuration
 # ------------------------------------------------------------------
@@ -93,6 +84,13 @@ _frontend_upper = os.path.join(BASE_DIR, "Frontend")
 _frontend_lower = os.path.join(BASE_DIR, "frontend")
 FRONTEND_DIR = _frontend_upper if os.path.isdir(_frontend_upper) else _frontend_lower
 MODEL_PATH = os.environ.get("MODEL_PATH", os.path.join(BASE_DIR, "models", "best_model.h5"))
+CNN_MODEL_URL = os.environ.get("CNN_MODEL_URL", "").strip()
+
+# Auto-enable lazy loading on Vercel / when fetching CNN weights remotely so startup
+# stays fast and avoids loading PyTorch + TF + InsightFace together on boot.
+# Override explicitly with LAZY_LOAD_MODELS=true or LAZY_LOAD_MODELS=false.
+_lazy_default = "true" if (os.environ.get("VERCEL") or CNN_MODEL_URL) else "false"
+LAZY_LOAD_MODELS = os.environ.get("LAZY_LOAD_MODELS", _lazy_default).lower() in ("1", "true", "yes")
 
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
@@ -119,11 +117,10 @@ AI_C2PA_SOURCE_TYPES = {
 }
 
 # ------------------------------------------------------------------
-# Detectors
+# Detectors (lightweight initialized eagerly; heavy ML lazy-capable)
 # ------------------------------------------------------------------
 ela_detector = ELADetector(quality=90, amplify=20, threshold=0.15)
 sift_detector = SIFTCopyMoveDetector(ratio_threshold=0.75, min_matches=10)
-ai_detector = AIImageDetector()
 
 ensemble = ForgeryEnsemble(
     ela_weight=0.20,
@@ -132,24 +129,141 @@ ensemble = ForgeryEnsemble(
     threshold=0.45,
 )
 
-# Load CNN
-cnn_model = None
-print(f"[API] Looking for model at: {MODEL_PATH}")
-print(f"[API] Model exists: {os.path.exists(MODEL_PATH)}")
+AI_DETECTOR_VERSION = "lazy"
+ai_detector = None
+_ai_load_attempted = False
+_ai_lock = threading.Lock()
 
-try:
-    from src.cnn_model import ForgeryDetectionCNN
-    if os.path.exists(MODEL_PATH):
-        cnn_model = ForgeryDetectionCNN()
-        cnn_model.load(MODEL_PATH)
-        logger.info(f"✓ CNN model loaded from {MODEL_PATH}")
-        print("[API] CNN loaded successfully")
-    else:
-        logger.warning(f"CNN model NOT FOUND at {MODEL_PATH}")
-        print("[API] WARNING: CNN disabled — model missing")
-except Exception as e:
-    logger.warning(f"Could not load CNN model: {e}. Running without CNN.")
-    print(f"[API] ERROR loading CNN: {e}")
+cnn_model = None
+_cnn_load_attempted = False
+_cnn_lock = threading.Lock()
+
+
+def ensure_cnn_model_file() -> Optional[str]:
+    """Locate models/best_model.h5 locally or download it from CNN_MODEL_URL."""
+    fallback_path = os.path.join(
+        tempfile.gettempdir(), "forensiq_models", os.path.basename(MODEL_PATH)
+    )
+    for existing in (MODEL_PATH, fallback_path):
+        if os.path.isfile(existing) and os.path.getsize(existing) > 0:
+            return existing
+
+    if not CNN_MODEL_URL:
+        return None
+
+    if not CNN_MODEL_URL.lower().startswith(("https://", "http://")):
+        logger.warning(f"Ignoring invalid CNN_MODEL_URL scheme: {CNN_MODEL_URL}")
+        return None
+
+    candidates = [MODEL_PATH]
+    if os.path.abspath(fallback_path) != os.path.abspath(MODEL_PATH):
+        candidates.append(fallback_path)
+
+    for target_path in candidates:
+        tmp_path = f"{target_path}.part"
+        try:
+            os.makedirs(os.path.dirname(os.path.abspath(target_path)), exist_ok=True)
+            out_file = open(tmp_path, "wb")
+        except OSError as exc:
+            logger.warning(f"Cannot write CNN model to {target_path}: {exc}")
+            continue
+
+        try:
+            print(f"[API] Downloading CNN model from {CNN_MODEL_URL} -> {target_path} ...")
+            req = urllib.request.Request(
+                CNN_MODEL_URL,
+                headers={"User-Agent": "ForensIQ/1.0"},
+            )
+            with out_file, urllib.request.urlopen(req, timeout=120) as resp:
+                while True:
+                    chunk = resp.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    out_file.write(chunk)
+            if os.path.getsize(tmp_path) == 0:
+                raise RuntimeError("Downloaded model file is empty")
+            os.replace(tmp_path, target_path)
+            size_mb = os.path.getsize(target_path) / (1024 * 1024)
+            print(f"[API] CNN model download complete ({size_mb:.1f} MB)")
+            return target_path
+        except Exception as exc:
+            try:
+                if os.path.exists(tmp_path):
+                    os.remove(tmp_path)
+            except OSError:
+                pass
+            logger.warning(f"Failed to download CNN model from {CNN_MODEL_URL}: {exc}")
+            print(f"[API] ERROR downloading CNN model: {exc}")
+            return None
+
+    return None
+
+
+def get_ai_detector():
+    """Load AIImageDetector once (dual-branch v2 with v1 fallback)."""
+    global ai_detector, _ai_load_attempted, AI_DETECTOR_VERSION
+    if ai_detector is not None or _ai_load_attempted:
+        return ai_detector
+
+    with _ai_lock:
+        if ai_detector is not None or _ai_load_attempted:
+            return ai_detector
+        _ai_load_attempted = True
+        try:
+            try:
+                from src.ai_detector_v2 import AIImageDetector
+                AI_DETECTOR_VERSION = "v2-dual-branch"
+            except ImportError as e:
+                print(f"[API] WARNING: Could not import ai_detector_v2 ({e}); falling back to v1")
+                from src.ai_detector import AIImageDetector
+                AI_DETECTOR_VERSION = "v1-frequency-only"
+            ai_detector = AIImageDetector()
+        except Exception as e:
+            AI_DETECTOR_VERSION = "unavailable"
+            logger.error(f"Could not initialize AI detector: {e}")
+            print(f"[API] ERROR loading AI detector: {e}")
+            ai_detector = None
+    return ai_detector
+
+
+def get_cnn_model():
+    """Download (if configured) and load the Keras CNN model once."""
+    global cnn_model, _cnn_load_attempted, MODEL_PATH
+    if cnn_model is not None or _cnn_load_attempted:
+        return cnn_model
+
+    with _cnn_lock:
+        if cnn_model is not None or _cnn_load_attempted:
+            return cnn_model
+        _cnn_load_attempted = True
+        print(f"[API] Looking for model at: {MODEL_PATH}")
+        resolved_path = ensure_cnn_model_file()
+        print(f"[API] Model exists: {resolved_path is not None}")
+        if resolved_path is None:
+            logger.warning(f"CNN model NOT FOUND at {MODEL_PATH}")
+            print("[API] WARNING: CNN disabled — model missing")
+            return None
+        MODEL_PATH = resolved_path
+        try:
+            from src.cnn_model import ForgeryDetectionCNN
+            loaded = ForgeryDetectionCNN()
+            loaded.load(MODEL_PATH)
+            cnn_model = loaded
+            logger.info(f"✓ CNN model loaded from {MODEL_PATH}")
+            print("[API] CNN loaded successfully")
+        except Exception as e:
+            logger.warning(f"Could not load CNN model: {e}. Running without CNN.")
+            print(f"[API] ERROR loading CNN: {e}")
+            cnn_model = None
+    return cnn_model
+
+
+if not LAZY_LOAD_MODELS:
+    get_ai_detector()
+    get_cnn_model()
+else:
+    logger.info("LAZY_LOAD_MODELS enabled — AI detector and CNN will load on first request")
+    print("[API] Lazy loading enabled — AI detector and CNN will load on first request")
 
 
 # ------------------------------------------------------------------
@@ -443,7 +557,18 @@ def _validate_public_url(url: str) -> str:
 
 
 def get_ai_status() -> dict:
-    """Report the current AI detector configuration (safe for v1 and v2)."""
+    """Report the current AI detector configuration (safe for v1, v2, and lazy mode)."""
+    if ai_detector is None:
+        state = "lazy" if (LAZY_LOAD_MODELS and not _ai_load_attempted) else "unavailable"
+        return {
+            "version": AI_DETECTOR_VERSION,
+            "device": "cpu",
+            "spatial_branch": state,
+            "face_ai_branch": state,
+            "face_detector": state,
+            "frequency_branch": state,
+        }
+
     spatial_available = bool(
         getattr(ai_detector, "models", None)
         or getattr(ai_detector, "vit_model", None)
@@ -544,13 +669,15 @@ def run_detection(image_path: str, methods: list) -> dict:
         except Exception as e:
             component_details["sift"] = {"error": str(e)}
 
-    if "cnn" in methods and cnn_model is not None:
-        try:
-            r = cnn_model.predict_single(image_path)
-            cnn_prob = r["forgery_probability"]
-            component_details["cnn"] = {"probability": cnn_prob, "is_forged": r["is_forged"]}
-        except Exception as e:
-            component_details["cnn"] = {"error": str(e)}
+    if "cnn" in methods:
+        active_cnn = get_cnn_model()
+        if active_cnn is not None:
+            try:
+                r = active_cnn.predict_single(image_path)
+                cnn_prob = r["forgery_probability"]
+                component_details["cnn"] = {"probability": cnn_prob, "is_forged": r["is_forged"]}
+            except Exception as e:
+                component_details["cnn"] = {"error": str(e)}
 
     ensemble_result = ensemble.predict(
         ela_score=ela_score,
@@ -588,6 +715,11 @@ def serve_static(path):
 # ------------------------------------------------------------------
 @app.route("/health", methods=["GET"])
 def health():
+    cnn_status = (
+        "active"
+        if cnn_model is not None
+        else ("lazy" if (LAZY_LOAD_MODELS and not _cnn_load_attempted) else "not loaded")
+    )
     return jsonify({
         "status": "healthy",
         "timestamp": utc_now_iso(),
@@ -595,7 +727,7 @@ def health():
         "detectors": {
             "ela": "active",
             "sift": "active",
-            "cnn": "active" if cnn_model is not None else "not loaded",
+            "cnn": cnn_status,
             "c2pa": "active" if HAS_C2PA else "not installed",
             "exifread": "active" if HAS_EXIFREAD else "pillow-fallback",
             "sqlite": "active",
@@ -623,9 +755,6 @@ def detect():
         return jsonify({"error": error, "request_id": request_id}), 400
 
     methods = list(data.get("methods", ["ela", "sift", "cnn"]))
-    if cnn_model is None and "cnn" in methods:
-        methods.remove("cnn")
-        logger.info("CNN model not available, using ELA+SIFT only")
 
     temp_path = None
     exif_info = {}
@@ -648,6 +777,11 @@ def detect():
         return jsonify({"error": f"Cannot decode image: {e}", "request_id": request_id}), 400
 
     try:
+        # Lazy-load CNN only after image validation/decoding succeeds
+        if "cnn" in methods and get_cnn_model() is None:
+            methods.remove("cnn")
+            logger.info("CNN model not available, using ELA+SIFT only")
+
         detection = run_detection(temp_path, methods)
         ensemble_result = detection["ensemble"]
 
@@ -774,10 +908,17 @@ def detect_ai():
         return jsonify({"error": f"Cannot decode image: {e}", "request_id": request_id}), 400
 
     try:
+        active_ai = get_ai_detector()
+        if active_ai is None:
+            return jsonify({
+                "error": "AI detector is unavailable",
+                "request_id": request_id,
+            }), 503
+
         try:
-            ai_result = ai_detector.detect(temp_path, exif_data=exif_info)
+            ai_result = active_ai.detect(temp_path, exif_data=exif_info)
         except TypeError:
-            ai_result = ai_detector.detect(temp_path)
+            ai_result = active_ai.detect(temp_path)
 
         if not isinstance(ai_result, dict) or "error" in ai_result:
             err_msg = ai_result.get("error", "AI detection failed") if isinstance(ai_result, dict) else "AI detection failed"
@@ -1004,6 +1145,11 @@ if __name__ == "__main__":
     debug = os.environ.get("DEBUG", "false").lower() == "true"
     logger.info(f"Starting Image Forgery Detection API on port {port}")
     ai_status = get_ai_status()
+    cnn_label = (
+        "✓ loaded"
+        if cnn_model
+        else ("◷ lazy (loads on first /detect)" if (LAZY_LOAD_MODELS and not _cnn_load_attempted) else "✗ NOT LOADED")
+    )
     print(f"\n{'='*60}")
     print("  ForensIQ API")
     print(f"  Frontend dir: {FRONTEND_DIR}")
@@ -1014,7 +1160,7 @@ if __name__ == "__main__":
     print(f"  Health:       http://localhost:{port}/health")
     print(f"  Database:     ✓ SQLite ({scan_db.db_path})")
     print(f"  pHash:        {'✓ active' if HAS_IMAGEHASH else '✗ not installed (pip install imagehash)'}")
-    print(f"  CNN:          {'✓ loaded' if cnn_model else '✗ NOT LOADED'}")
+    print(f"  CNN:          {cnn_label}")
     print(f"  C2PA SDK:     {'✓ active' if HAS_C2PA else '✗ not installed (pip install c2pa-python)'}")
     print(f"  ExifRead:     {'✓ active' if HAS_EXIFREAD else '✗ pillow-fallback (pip install exifread)'}")
     print(f"  AI Detector:  {ai_status['version']} ({ai_status['device']})")
