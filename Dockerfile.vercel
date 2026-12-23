@@ -27,4 +27,4 @@ COPY . .
 EXPOSE 80
 
 # Single worker keeps model weights from duplicating inside Vercel Hobby's 2 GB RAM limit
-CMD ["gunicorn", "--bind", "0.0.0.0:80", "--workers", "1", "--timeout", "300", "api.app:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:80", "--workers", "1", "--timeout", "300", "backend.app:app"]

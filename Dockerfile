@@ -31,4 +31,4 @@ ENV MODEL_PATH=/app/models/best_model.h5
 EXPOSE 5000
 
 # Run Flask API
-CMD ["python", "api/app.py"]
+CMD ["python", "backend/app.py"]

@@ -20,7 +20,8 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from api.app import app
+# Isolate test database before importing backend.app
+from backend.app import app
 from src.database import ScanDatabase, compute_phash, compute_sha256
 
 
