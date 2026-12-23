@@ -172,12 +172,21 @@ class AIImageDetector:
                 self.scrfd = None
 
         if self.scrfd is None:
-            cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-            self.face_cascade = cv2.CascadeClassifier(cascade_path)
-            if self.face_cascade.empty():
-                print("[AI] WARNING: Haar Cascade failed to load")
+            if hasattr(cv2, "CascadeClassifier") and hasattr(cv2, "data"):
+                try:
+                    cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+                    self.face_cascade = cv2.CascadeClassifier(cascade_path)
+                    if self.face_cascade.empty():
+                        print("[AI] WARNING: Haar Cascade failed to load")
+                        self.face_cascade = None
+                    else:
+                        print("[AI] Face detector: Haar Cascade (fallback)")
+                except Exception as e:
+                    print(f"[AI] Haar Cascade unavailable ({type(e).__name__}: {e})")
+                    self.face_cascade = None
             else:
-                print("[AI] Face detector: Haar Cascade (fallback)")
+                self.face_cascade = None
+                print("[AI] Haar Cascade unavailable in this OpenCV build; skipping face detection")
 
         if not self.ENABLE_TILING:
             print("[AI] Tiling disabled (Slide ViT AUC=0.4978 on 92-image audit)")
