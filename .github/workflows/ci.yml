@@ -14,25 +14,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
+      - name: Set up Python 3.13
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.13"
           cache: "pip"
+          cache-dependency-path: requirements.vercel.txt
 
       - name: Install system libraries for OpenCV
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0
+          sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1
 
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest
+          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --no-cache-dir -r requirements.vercel.txt pytest
 
       - name: Run pytest suite
         env:
           TF_CPP_MIN_LOG_LEVEL: "3"
+          HF_HUB_OFFLINE: "1"
           FORENSIQ_DB_PATH: /tmp/forensiq_ci.db
         run: pytest tests/test_api.py -v

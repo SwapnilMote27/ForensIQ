@@ -890,8 +890,8 @@
     </div>
 
     <div class="nav-links">
-      <a href="http://localhost:5000/" class="nav-btn active">Traditional Forgery</a>
-      <a href="http://localhost:5000/ai.html" class="nav-btn inactive">AI Generation</a>
+      <a href="/" class="nav-btn active">Traditional Forgery</a>
+      <a href="/ai.html" class="nav-btn inactive">AI Generation</a>
       <button class="theme-btn" id="themeToggle" type="button" title="Switch theme">☀️ Light</button>
     </div>
   </div>
@@ -1230,7 +1230,9 @@
 <canvas id="cameraCanvas" style="display: none;"></canvas>
 
 <script>
-  const API_BASE = 'http://localhost:5000';
+  const API_BASE = window.location.protocol === 'file:'
+    ? 'http://localhost:5000'
+    : window.location.origin;
   const MAX_FILE_SIZE = 10 * 1024 * 1024;
   const DEFAULT_THRESHOLD = 0.45;
 
@@ -1279,7 +1281,7 @@
 
   async function checkApi() {
     try {
-      const res = await fetch(`${API_BASE}/health`, { method: 'GET', signal: AbortSignal.timeout(2000) });
+      const res = await fetch(`${API_BASE}/health`, { method: 'GET', signal: AbortSignal.timeout(15000) });
       if (res.ok) {
         els.statusDot.classList.remove('offline');
         els.statusText.textContent = 'API Online';
@@ -1549,7 +1551,7 @@
       displayResults(data, elapsed);
     } catch (err) {
       if (err.message.includes('Failed to fetch') || err.name === 'TypeError') {
-        showError('Cannot reach the API server at ' + API_BASE, 'Start the server: python api/app.py');
+        showError('Cannot reach the API server at ' + API_BASE, 'Make sure the API is running (locally: python backend/app.py)');
       } else {
         showError(err.message || 'Detection failed', 'Check the API logs for details');
       }

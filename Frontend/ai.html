@@ -385,8 +385,8 @@
       <span id="engineStatusText">Checking engine…</span>
     </div>
     <div class="nav-links">
-      <a href="http://localhost:5000/" class="nav-btn">Traditional Forgery</a>
-      <a href="http://localhost:5000/ai.html" class="nav-btn active">AI Generation</a>
+      <a href="/" class="nav-btn">Traditional Forgery</a>
+      <a href="/ai.html" class="nav-btn active">AI Generation</a>
       <button class="theme-btn" id="themeToggle" type="button" title="Switch theme">☀️ Light</button>
     </div>
   </div>
@@ -614,7 +614,9 @@
 </footer>
 
 <script>
-  const API_BASE = 'http://localhost:5000';
+  const API_BASE = window.location.protocol === 'file:'
+    ? 'http://localhost:5000'
+    : window.location.origin;
   const GLOBAL_THRESHOLD = 0.45;
   const UNCERTAIN_THRESHOLD = 0.30;
   const FACE_SUSPECT_THRESHOLD = 0.50;
@@ -644,7 +646,7 @@
     const pill = document.getElementById('engineStatus');
     const txt = document.getElementById('engineStatusText');
     try {
-      const res = await fetch(`${API_BASE}/health`);
+      const res = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(15000) });
       if (!res.ok) throw new Error();
       const h = await res.json();
       const ai = h?.detectors?.ai_detector || {};
@@ -652,7 +654,7 @@
       txt.textContent = `Engine Ready · ${ai.face_detector || 'ViT'}`;
     } catch {
       pill.className = 'status-pill offline';
-      txt.textContent = 'API Offline (start app.py)';
+      txt.textContent = 'API Offline (locally: python backend/app.py)';
     }
   }
   checkEngineHealth();
